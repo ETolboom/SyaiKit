@@ -23,8 +23,15 @@ public struct SyaiSensorRecord: Equatable, Sendable, Identifiable, RawRepresenta
     /// Encrypted adjust-program blob from the bind response's `method` field,
     /// persisted verbatim (decrypt/compare is deliberately not ported).
     public var methodBlob: String?
+    /// Wear duration the sensor accepted at an extended activation. Kept
+    /// apart from `deviceInfo`, which the server re-serves with its own
+    /// (shorter) value on every bind or lookup.
+    public var acceptedActiveDuration: TimeInterval?
 
     public var id: String { deviceInfo.mac }
+
+    /// The wear window this sensor actually runs for.
+    public var wearDuration: TimeInterval { acceptedActiveDuration ?? deviceInfo.activeDuration }
     public var mac: String { deviceInfo.mac }
 
     /// True if activation happened and the wear window hasn't ended yet.
@@ -32,7 +39,7 @@ public struct SyaiSensorRecord: Equatable, Sendable, Identifiable, RawRepresenta
     /// this sensor as active rather than treat it as merely historical.
     public var isWithinWearWindow: Bool {
         guard let activatedAt else { return false }
-        return activatedAt.addingTimeInterval(deviceInfo.activeDuration) > Date()
+        return activatedAt.addingTimeInterval(wearDuration) > Date()
     }
 
     public init(
@@ -42,7 +49,8 @@ public struct SyaiSensorRecord: Equatable, Sendable, Identifiable, RawRepresenta
         retiredAt: Date? = nil,
         peripheralID: UUID? = nil,
         serverDeviceId: Int? = nil,
-        methodBlob: String? = nil
+        methodBlob: String? = nil,
+        acceptedActiveDuration: TimeInterval? = nil
     ) {
         self.deviceInfo = deviceInfo
         self.keyGroup = keyGroup
@@ -51,6 +59,7 @@ public struct SyaiSensorRecord: Equatable, Sendable, Identifiable, RawRepresenta
         self.peripheralID = peripheralID
         self.serverDeviceId = serverDeviceId
         self.methodBlob = methodBlob
+        self.acceptedActiveDuration = acceptedActiveDuration
     }
 
     public typealias RawValue = [String: Any]
@@ -67,6 +76,7 @@ public struct SyaiSensorRecord: Equatable, Sendable, Identifiable, RawRepresenta
         peripheralID = (rawValue["peripheralID"] as? String).flatMap(UUID.init(uuidString:))
         serverDeviceId = rawValue["serverDeviceId"] as? Int // additive: absent key means nil
         methodBlob = rawValue["methodBlob"] as? String // additive: absent key means nil
+        acceptedActiveDuration = rawValue["acceptedActiveDuration"] as? Double // additive
     }
 
     public var rawValue: RawValue {
@@ -79,6 +89,7 @@ public struct SyaiSensorRecord: Equatable, Sendable, Identifiable, RawRepresenta
         raw["peripheralID"] = peripheralID?.uuidString
         raw["serverDeviceId"] = serverDeviceId
         raw["methodBlob"] = methodBlob
+        raw["acceptedActiveDuration"] = acceptedActiveDuration
         return raw
     }
 }
@@ -132,7 +143,8 @@ public struct SyaiSensorStore: Equatable, Sendable, RawRepresentable {
         _ deviceInfo: DeviceInfo,
         keyGroup: SyaiKeyGroup,
         peripheralID: UUID?,
-        activatedAt: Date?
+        activatedAt: Date?,
+        acceptedActiveDuration: TimeInterval? = nil
     ) {
         let now = Date()
         if let activeMAC, activeMAC != deviceInfo.mac,
@@ -143,12 +155,15 @@ public struct SyaiSensorStore: Equatable, Sendable, RawRepresentable {
         // Drop any prior record for this MAC: we re-insert a fresh one,
         // carrying over the lazily-fetched server device id (it's keyed by
         // MAC/account, so a same-MAC re-pair keeps it).
-        let priorServerDeviceId = records.first { $0.mac == deviceInfo.mac }?.serverDeviceId
+        // The accepted lifetime is carried over the same way: re-adopting a
+        // bound sensor re-serves the server's shorter value in `deviceInfo`.
+        let prior = records.first { $0.mac == deviceInfo.mac }
         records.removeAll { $0.mac == deviceInfo.mac }
         let record = SyaiSensorRecord(
             deviceInfo: deviceInfo, keyGroup: keyGroup,
             activatedAt: activatedAt, retiredAt: nil, peripheralID: peripheralID,
-            serverDeviceId: priorServerDeviceId
+            serverDeviceId: prior?.serverDeviceId,
+            acceptedActiveDuration: acceptedActiveDuration ?? prior?.acceptedActiveDuration
         )
         records.insert(record, at: 0)
         activeMAC = deviceInfo.mac
@@ -227,7 +242,7 @@ public struct SyaiSensorStore: Equatable, Sendable, RawRepresentable {
                 && !records[idx].isWithinWearWindow
         {
             if let activatedAt = records[idx].activatedAt {
-                records[idx].retiredAt = activatedAt.addingTimeInterval(records[idx].deviceInfo.activeDuration)
+                records[idx].retiredAt = activatedAt.addingTimeInterval(records[idx].wearDuration)
             }
         }
 
@@ -286,11 +301,14 @@ public struct SyaiPendingBind: Equatable, Sendable, RawRepresentable {
     public let mac: String
     public let deviceVersion: String
     public let activatedAt: Date
+    /// Wear duration written at an extended activation; nil for the server's.
+    public let acceptedActiveDuration: TimeInterval?
 
-    public init(mac: String, deviceVersion: String, activatedAt: Date) {
+    public init(mac: String, deviceVersion: String, activatedAt: Date, acceptedActiveDuration: TimeInterval? = nil) {
         self.mac = mac
         self.deviceVersion = deviceVersion
         self.activatedAt = activatedAt
+        self.acceptedActiveDuration = acceptedActiveDuration
     }
 
     public typealias RawValue = [String: Any]
@@ -302,9 +320,12 @@ public struct SyaiPendingBind: Equatable, Sendable, RawRepresentable {
         self.mac = mac
         deviceVersion = rawValue["deviceVersion"] as? String ?? ""
         self.activatedAt = activatedAt
+        acceptedActiveDuration = rawValue["acceptedActiveDuration"] as? Double
     }
 
     public var rawValue: RawValue {
-        ["mac": mac, "deviceVersion": deviceVersion, "activatedAt": activatedAt]
+        var raw: RawValue = ["mac": mac, "deviceVersion": deviceVersion, "activatedAt": activatedAt]
+        raw["acceptedActiveDuration"] = acceptedActiveDuration
+        return raw
     }
 }

@@ -31,6 +31,10 @@ import SyaiKit
     @Published var statusText = String(localized: "Starting…", comment: "pairing initial status")
     @Published var errorMessage: String?
     @Published var isFinished = false
+    /// Mirrors `SyaiCGMManager.extendedLifetimeEnabled`; read when pairing starts.
+    @Published var extendedLifetime: Bool {
+        didSet { cgmManager.setExtendedLifetimeEnabled(extendedLifetime) }
+    }
 
     /// Every MAC this phone has ever paired. Activation-pairing a known sensor
     /// never makes sense: an active one is managed (End Sensor first), one from
@@ -57,6 +61,7 @@ import SyaiKit
         self.cgmManager = cgmManager
         self.onCreated = onCreated
         self.onNeedsLogin = onNeedsLogin
+        extendedLifetime = cgmManager.extendedLifetimeEnabled
         knownMACs = Set(cgmManager.state.sensors.history().map(\.mac))
         // Without a usable camera there's nothing to choose between.
         if canScanApplicator {

@@ -86,6 +86,8 @@ public final class SyaiPairingService {
         public let keyGroup: SyaiKeyGroup
         public let activatedAt: Date?
         public let methodBlob: String?
+        /// Wear duration accepted at an extended activation; nil for the server's.
+        public let acceptedActiveDuration: TimeInterval?
     }
 
     private let logger = SyaiLogger(category: "PairingService")
@@ -142,8 +144,16 @@ public final class SyaiPairingService {
     /// activate command lands so the manager can persist a pending-bind marker;
     /// `pendingBind` hands it back on the next attempt, which then skips
     /// straight to step 3 instead of trying to activate the sensor again.
+    ///
+    /// With `extendedLifetime`, the sensor is bound
+    /// first (step 3 moves ahead of step 2, so its keys are in hand) and then
+    /// activated on a locally authenticated link with phone-built frames,
+    /// writing the longest lifetime it accepts (`SyaiExtendedLifetime`).
+    /// Anything that stops that path before an activation write falls back
+    /// to the server-assisted one above.
     public func activate(
         preselectedIdentity: SyaiSensorIdentity? = nil,
+        extendedLifetime: Bool = false,
         pendingBind: (@Sendable(String) -> SyaiPendingBind?)? = nil,
         onActivated: (@Sendable(SyaiPendingBind) -> Void)? = nil,
         onStage: @Sendable @escaping (Stage) -> Void = { _ in }
@@ -194,51 +204,32 @@ public final class SyaiPairingService {
 
             onStage(.bleSearching)
             onStage(.handshaking)
-            onStage(.activating)
-            let provider = calibrationProvider
-            var activateAttemptedAt: Date?
-            var attempt = 0
-            var outcome: SyaiBLE.RemoteActivationOutcome?
-            while outcome == nil {
-                attempt += 1
-                do {
-                    outcome = try await sensorKit.activateRemotely(identity: identity) { authDev, authFlag in
-                        try await provider.authorizeActivation(mac: identity.mac, authDev: authDev, authFlag: authFlag)
-                    }
-                } catch {
-                    if let transport = error as? SyaiEnvelopedClient.TransportError, transport.isAccountLoggedInElsewhere {
-                        throw Failure.accountLoggedOutElsewhere
-                    }
-                    if case SyaiActivationSequence.ActivationError.interrupted(at: .activate, _) = error {
-                        // The activate command may have landed; the cmd gate on the next attempt tells.
-                        activateAttemptedAt = activateAttemptedAt ?? Date()
-                    }
-                    guard Self.isRetryableActivationFailure(error), attempt < Self.maxActivationAttempts else {
-                        if let activateAttemptedAt {
-                            onActivated?(SyaiPendingBind(
-                                mac: identity.mac, deviceVersion: validation.deviceVersion, activatedAt: activateAttemptedAt
-                            ))
-                        }
-                        if let failure = error as? Failure { throw failure }
-                        throw Failure.underlying("Activation failed: \(error.localizedDescription)")
-                    }
-                    logger.warning("activation attempt \(attempt) failed (\(error)); reconnecting for attempt \(attempt + 1)")
-                    try await Task.sleep(nanoseconds: Self.activationRetryDelayNanos)
-                }
+            if extendedLifetime,
+               let extended = try await activateExtended(
+                   identity: identity, validation: validation, binder: binder,
+                   onActivated: onActivated, onStage: onStage
+               )
+            {
+                // Already bound before activation: straight to streaming.
+                let session = try await connect(
+                    identity: identity, keyGroup: extended.provisioning.keyGroup,
+                    expectedPeripheralID: extended.peripheralID, onStage: onStage
+                )
+                pairSucceeded = true
+                return makeOutcome(
+                    mac: identity.mac,
+                    session: session,
+                    deviceInfo: extended.provisioning.deviceInfo,
+                    activatedAt: extended.pending.activatedAt,
+                    methodBlob: extended.methodBlob,
+                    acceptedActiveDuration: extended.pending.acceptedActiveDuration
+                )
+            } else {
+                onStage(.activating)
+                let remote = try await activateViaServer(identity: identity, validation: validation, onActivated: onActivated)
+                pending = remote.pending
+                activationPeripheralID = remote.peripheralID
             }
-            guard let outcome else { throw Failure.underlying("Activation failed.") }
-            if !outcome.didActivate, activateAttemptedAt == nil {
-                logger.warning("sensor was already activated before this attempt; binding with the current time as its start")
-            }
-            activationPeripheralID = outcome.peripheralID
-            let deviceVersion = validation.deviceVersion.isEmpty
-                ? Self.deviceVersion(fromFirmware: outcome.firmwareVersion)
-                : validation.deviceVersion
-            // Started on this attempt → now; already active after an interrupted
-            // activate write on an earlier attempt → that write's time.
-            let activatedAt = outcome.didActivate ? Date() : (activateAttemptedAt ?? Date())
-            pending = SyaiPendingBind(mac: identity.mac, deviceVersion: deviceVersion, activatedAt: activatedAt)
-            onActivated?(pending)
         }
 
         onStage(.binding)
@@ -257,8 +248,193 @@ public final class SyaiPairingService {
             session: session,
             deviceInfo: provisioning.deviceInfo,
             activatedAt: pending.activatedAt,
-            methodBlob: methodBlob
+            methodBlob: methodBlob,
+            acceptedActiveDuration: pending.acceptedActiveDuration
         )
+    }
+
+    /// The server-assisted activation: `cgmAuth/verify` answers the sensor's
+    /// challenge and supplies the frames, retried on a dropped link.
+    private func activateViaServer(
+        identity: SyaiSensorIdentity,
+        validation: SyaiSensorValidation,
+        onActivated: (@Sendable(SyaiPendingBind) -> Void)?
+    ) async throws -> (pending: SyaiPendingBind, peripheralID: UUID) {
+        let provider = calibrationProvider
+        var activateAttemptedAt: Date?
+        var attempt = 0
+        var outcome: SyaiBLE.RemoteActivationOutcome?
+        while outcome == nil {
+            attempt += 1
+            do {
+                outcome = try await sensorKit.activateRemotely(identity: identity) { authDev, authFlag in
+                    try await provider.authorizeActivation(mac: identity.mac, authDev: authDev, authFlag: authFlag)
+                }
+            } catch {
+                if let transport = error as? SyaiEnvelopedClient.TransportError, transport.isAccountLoggedInElsewhere {
+                    throw Failure.accountLoggedOutElsewhere
+                }
+                if case SyaiActivationSequence.ActivationError.interrupted(at: .activate, _) = error {
+                    // The activate command may have landed; the cmd gate on the next attempt tells.
+                    activateAttemptedAt = activateAttemptedAt ?? Date()
+                }
+                guard Self.isRetryableActivationFailure(error), attempt < Self.maxActivationAttempts else {
+                    if let activateAttemptedAt {
+                        onActivated?(SyaiPendingBind(
+                            mac: identity.mac, deviceVersion: validation.deviceVersion, activatedAt: activateAttemptedAt
+                        ))
+                    }
+                    if let failure = error as? Failure { throw failure }
+                    throw Failure.underlying("Activation failed: \(error.localizedDescription)")
+                }
+                logger.warning("activation attempt \(attempt) failed (\(error)); reconnecting for attempt \(attempt + 1)")
+                try await Task.sleep(nanoseconds: Self.activationRetryDelayNanos)
+            }
+        }
+        guard let outcome else { throw Failure.underlying("Activation failed.") }
+        if !outcome.didActivate, activateAttemptedAt == nil {
+            logger.warning("sensor was already activated before this attempt; binding with the current time as its start")
+        }
+        let deviceVersion = validation.deviceVersion.isEmpty
+            ? Self.deviceVersion(fromFirmware: outcome.firmwareVersion)
+            : validation.deviceVersion
+        // Started on this attempt → now; already active after an interrupted
+        // activate write on an earlier attempt → that write's time.
+        let activatedAt = outcome.didActivate ? Date() : (activateAttemptedAt ?? Date())
+        let pending = SyaiPendingBind(mac: identity.mac, deviceVersion: deviceVersion, activatedAt: activatedAt)
+        onActivated?(pending)
+        return (pending, outcome.peripheralID)
+    }
+
+    /// The extended-lifetime activation. Returns nil, having written nothing
+    /// that activates the sensor, when this sensor can't take it: the caller
+    /// then uses the server-assisted path.
+    private func activateExtended(
+        identity: SyaiSensorIdentity,
+        validation: SyaiSensorValidation,
+        binder: SyaiServerDeviceBinder,
+        onActivated: (@Sendable(SyaiPendingBind) -> Void)?,
+        onStage: @Sendable @escaping (Stage) -> Void
+    ) async throws -> (pending: SyaiPendingBind, peripheralID: UUID, provisioning: SyaiProvisioning, methodBlob: String?)? {
+        let mac = identity.mac
+
+        // The server will only bind a device it has seen authenticate: a cold
+        // bind is refused with DEVICE_AUTH_ILLEGAL_ERROR. The server has no
+        // channel to the sensor, so that "authenticated" state comes solely
+        // from the `cgmAuth/verify` call in this handshake — which answers the
+        // sensor's challenge and writes it back, but writes none of the
+        // activation frames. The sensor stays unactivated; the bind that
+        // follows then succeeds, and this path activates it itself with a
+        // phone-built duration. If the handshake fails the bind below still
+        // runs (it may already be bound from an earlier attempt); if the bind
+        // then fails too, we fall back to the server path.
+        let provider = calibrationProvider
+        do {
+            try await sensorKit.authenticateForBind(identity: identity) { authDev, authFlag in
+                try await provider.authorizeActivation(mac: mac, authDev: authDev, authFlag: authFlag)
+            }
+        } catch let error as SyaiEnvelopedClient.TransportError where error.isAccountLoggedInElsewhere {
+            throw Failure.accountLoggedOutElsewhere
+        } catch {
+            logger.warning("extended lifetime: pre-bind handshake failed (\(error)); attempting the bind anyway")
+        }
+
+        // The ordinary bind, just ahead of activation: its response carries the
+        // sensor's coefficients and key group, which the phone needs to
+        // authenticate and build the frames itself. `activeTime` is "now", a
+        // few seconds before the activate write lands (longer if lifetimes
+        // are stepped down).
+        onStage(.binding)
+        let provisioning: SyaiProvisioning
+        let methodBlob: String?
+        do {
+            (provisioning, methodBlob) = try await bindAndProvision(
+                SyaiPendingBind(mac: mac, deviceVersion: validation.deviceVersion, activatedAt: Date()),
+                binder: binder, expectedCoefficients: validation.coefficients
+            )
+        } catch Failure.calibrationMismatch {
+            throw Failure.calibrationMismatch
+        } catch {
+            logger.warning("extended lifetime: binding before activation failed (\(error)); using the server's frames")
+            return nil
+        }
+
+        let info = provisioning.deviceInfo
+        guard let plan = SyaiExtendedLifetime(serverWear: info.activeDuration, preheat: info.preheatDuration) else {
+            logger.warning("extended lifetime: implausible server lifetime \(Int(info.activeDuration))s; using the server's frames")
+            return nil
+        }
+        logger.info(
+            "extended lifetime: trying \(plan.candidates.map { Int($0 / 86400) }) days (server \(Int(plan.serverWear / 86400)))"
+        )
+
+        onStage(.activating)
+        var index = 0
+        var attempt = 0
+        var activateAttempt: (at: Date, index: Int)?
+        var outcome: SyaiBLE.LocalActivationOutcome?
+        while outcome == nil {
+            guard let seconds = plan.writtenSeconds(at: index) else { throw Failure.underlying("Activation failed.") }
+            do {
+                outcome = try await sensorKit.activateLocally(
+                    identity: identity, keyGroup: provisioning.keyGroup,
+                    coefficients: info.coefficients, durationSeconds: seconds
+                )
+            } catch {
+                if case let SyaiActivationSequence.ActivationError.interrupted(at: step, _) = error {
+                    if step == .activate {
+                        activateAttempt = activateAttempt ?? (Date(), index)
+                    } else if let next = plan.nextIndex(after: index, failedAt: step, activateSent: activateAttempt != nil) {
+                        logger.warning(
+                            "extended lifetime: \(Int(plan.candidates[index] / 86400)) days refused at the \(step.rawValue) write; trying \(Int(plan.candidates[next] / 86400))"
+                        )
+                        index = next
+                        try await Task.sleep(nanoseconds: Self.activationRetryDelayNanos)
+                        continue
+                    }
+                }
+                attempt += 1
+                guard Self.isRetryableActivationFailure(error), attempt < Self.maxActivationAttempts else {
+                    if let activateAttempt {
+                        onActivated?(SyaiPendingBind(
+                            mac: mac, deviceVersion: validation.deviceVersion, activatedAt: activateAttempt.at,
+                            acceptedActiveDuration: plan.candidates[activateAttempt.index]
+                        ))
+                    }
+                    if let failure = error as? Failure { throw failure }
+                    throw Failure.underlying("Activation failed: \(error.localizedDescription)")
+                }
+                logger.warning("activation attempt \(attempt) failed (\(error)); reconnecting")
+                try await Task.sleep(nanoseconds: Self.activationRetryDelayNanos)
+            }
+        }
+        guard let outcome else { throw Failure.underlying("Activation failed.") }
+
+        // Which lifetime the sensor runs with: this attempt's if it activated
+        // now, the interrupted activate write's if an earlier one got there,
+        // and unknown (so the server's) if it was already active beforehand.
+        let accepted: TimeInterval?
+        let activatedAt: Date
+        if outcome.didActivate {
+            accepted = plan.candidates[index]
+            activatedAt = Date()
+        } else if let activateAttempt {
+            accepted = plan.candidates[activateAttempt.index]
+            activatedAt = activateAttempt.at
+        } else {
+            logger.warning("sensor was already activated before this attempt; binding with the current time as its start")
+            accepted = nil
+            activatedAt = Date()
+        }
+        if let accepted {
+            logger.info("extended lifetime: sensor runs for \(Int(accepted / 86400)) days")
+        }
+        let pending = SyaiPendingBind(
+            mac: mac, deviceVersion: validation.deviceVersion, activatedAt: activatedAt,
+            acceptedActiveDuration: accepted.flatMap { $0 > plan.serverWear ? $0 : nil }
+        )
+        onActivated?(pending)
+        return (pending, outcome.peripheralID, provisioning, methodBlob)
     }
 
     /// Binds the activated sensor and resolves its own record: the bind
@@ -406,7 +582,7 @@ public final class SyaiPairingService {
 
     private func makeOutcome(
         mac: String, session: SyaiSensorSession, deviceInfo: DeviceInfo, activatedAt: Date?,
-        methodBlob: String? = nil
+        methodBlob: String? = nil, acceptedActiveDuration: TimeInterval? = nil
     ) -> AttachOutcome {
         let monitor = SyaiSensorMonitor.make(session: session, sensorKit: sensorKit, calibration: deviceInfo.calibration)
         return AttachOutcome(
@@ -416,7 +592,8 @@ public final class SyaiPairingService {
             deviceInfo: deviceInfo,
             keyGroup: session.keyGroup,
             activatedAt: activatedAt,
-            methodBlob: methodBlob
+            methodBlob: methodBlob,
+            acceptedActiveDuration: acceptedActiveDuration
         )
     }
 

@@ -35,6 +35,37 @@ public enum SyaiActivationSequence {
         }
     }
 
+    /// Local activation (extended lifetime): the same write set and order as
+    /// `run`, but built on the phone for a link it authenticated itself.
+    /// The coefficient frame and RTC are plaintext; the duration and the
+    /// activate command are encrypted with this connection's session key by
+    /// `encrypt` (zero-padded AES-ECB, see `SyaiActivationFrame`).
+    public static func runLocal(
+        transport: SyaiGATTTransport,
+        coefficientFrame: Data,
+        durationSeconds: UInt32,
+        rtcEpoch: UInt32 = 0,
+        encrypt: (Data) throws -> Data
+    ) async throws {
+        let state = try await readCmdState(transport: transport)
+        if state >= 3 {
+            throw ActivationError.alreadyActive(state)
+        }
+        // Encrypt both before the first write so a crypto failure can't leave
+        // the sensor half-written.
+        let durationFrame = try encrypt(SyaiActivationFrame.activeDurationPayload(seconds: durationSeconds))
+        let activateFrame = try encrypt(Data(SyaiActivationFrame.cmdActivate))
+
+        logger.debug(
+            "activation (local): sensor is unactivated (cmd-state \(state)), writing duration \(durationSeconds) s"
+        )
+        try await write(.coefficient, coefficientFrame, to: SyaiGATT.ctlDevice, transport)
+        try await write(.duration, durationFrame, to: SyaiGATT.activeDuration, transport)
+        try await write(.rtc, SyaiActivationFrame.rtcPayload(epochSeconds: rtcEpoch), to: SyaiGATT.currentTime, transport)
+        try await write(.activate, activateFrame, to: SyaiGATT.cmd, transport)
+        logger.debug("activation (local): write sequence complete")
+    }
+
     /// Writes the server-built activation frames, in the official app's order:
     /// coefficient → active duration → RTC(0) → activate cmd. The frames are
     /// already encrypted for this connection and go out verbatim; only RTC is

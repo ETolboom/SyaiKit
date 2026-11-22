@@ -10,6 +10,14 @@ import Foundation
 @preconcurrency import LoopKit
 
 public extension SyaiCGMManager {
+    var extendedLifetimeEnabled: Bool { state.extendedLifetimeEnabled }
+
+    @MainActor func setExtendedLifetimeEnabled(_ enabled: Bool) {
+        var updated = state
+        updated.extendedLifetimeEnabled = enabled
+        setState(updated)
+    }
+
     func activateSensor(
         preselectedMAC: String? = nil,
         onStage: @Sendable @escaping (SyaiPairingService.Stage) -> Void = { _ in }
@@ -29,6 +37,7 @@ public extension SyaiCGMManager {
             let pendingBind = state.sensors.pendingBind
             let outcome = try await service.activate(
                 preselectedIdentity: preselectedMAC.map { SyaiSensorIdentity(mac: $0) },
+                extendedLifetime: state.extendedLifetimeEnabled,
                 pendingBind: { mac in pendingBind?.mac == mac ? pendingBind : nil },
                 onActivated: { [weak self] pending in
                     Task { @MainActor in
@@ -67,7 +76,8 @@ public extension SyaiCGMManager {
         plausibilityGuard = SyaiPlausibilityGuard()
         newState.sensors.adopt(
             outcome.deviceInfo, keyGroup: outcome.keyGroup,
-            peripheralID: outcome.peripheralID, activatedAt: outcome.activatedAt
+            peripheralID: outcome.peripheralID, activatedAt: outcome.activatedAt,
+            acceptedActiveDuration: outcome.acceptedActiveDuration
         )
 
         if let methodBlob = outcome.methodBlob {

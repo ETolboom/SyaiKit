@@ -29,7 +29,7 @@ public struct CGMManagerState: RawRepresentable, Equatable {
     public var mac: String? { sensors.activeMAC }
     public var peripheralID: UUID? { sensors.current()?.peripheralID }
     public var activatedAt: Date? { sensors.current()?.activatedAt }
-    public var activeDuration: TimeInterval? { sensors.current()?.deviceInfo.activeDuration }
+    public var activeDuration: TimeInterval? { sensors.current()?.wearDuration }
     public var preheatDuration: TimeInterval? { sensors.current()?.deviceInfo.preheatDuration }
 
     public var latestSample: GlucoseSample?
@@ -43,6 +43,10 @@ public struct CGMManagerState: RawRepresentable, Equatable {
 
     public var telemetryTier: SyaiTelemetryTier = .full
     public var telemetryDisclosureShown: Bool = false
+
+    /// Opt-in: activate new sensors with the longest lifetime they accept
+    /// instead of the server's. Off by default.
+    public var extendedLifetimeEnabled: Bool = false
     public var telemetryQueue: [SyaiUploadRecord] = []
 
     /// Set when the account session was invalidated by a login elsewhere (e.g. the official
@@ -106,6 +110,7 @@ public struct CGMManagerState: RawRepresentable, Equatable {
             telemetryTier = .full
         }
         telemetryDisclosureShown = rawValue["telemetryDisclosureShown"] as? Bool ?? false
+        extendedLifetimeEnabled = rawValue["extendedLifetimeEnabled"] as? Bool ?? false
         if let queueRaw = rawValue["telemetryQueue"] as? [[String: Any]] {
             telemetryQueue = queueRaw.compactMap(SyaiUploadRecord.init(plistRawValue:))
         }
@@ -144,6 +149,9 @@ public struct CGMManagerState: RawRepresentable, Equatable {
         }
         if telemetryDisclosureShown {
             raw["telemetryDisclosureShown"] = true
+        }
+        if extendedLifetimeEnabled {
+            raw["extendedLifetimeEnabled"] = true
         }
         if !telemetryQueue.isEmpty {
             raw["telemetryQueue"] = telemetryQueue.map(\.plistRawValue)

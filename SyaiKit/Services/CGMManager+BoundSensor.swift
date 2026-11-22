@@ -50,7 +50,13 @@ public extension SyaiCGMManager {
     func adoptionBlocker(for sensor: SyaiBoundSensor) -> BoundSensorError? {
         let retired = state.sensors.history().contains { $0.mac == sensor.mac && $0.retiredAt != nil }
         if retired { return .previouslyEnded }
-        if sensor.isPastWear { return .pastWear }
+        // The server only knows its own lifetime; an extended one lives in the local record.
+        let accepted = state.sensors.history().first { $0.mac == sensor.mac }?.acceptedActiveDuration
+        if let accepted, let activatedAt = sensor.activatedAt {
+            if activatedAt.addingTimeInterval(accepted) <= Date() { return .pastWear }
+        } else if sensor.isPastWear {
+            return .pastWear
+        }
         // The server's version string; an empty one is checked on first connect instead.
         let version = sensor.deviceInfo.deviceVersion
         if !version.isEmpty,

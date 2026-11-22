@@ -142,6 +142,114 @@ public final class SyaiBLE: @unchecked Sendable {
         )
     }
 
+    /// Completes the sensor's auth handshake without activating it, so a bind
+    /// can follow. The server only learns a device is authenticated from the
+    /// `cgmAuth/verify` call `authorize` makes (it has no channel to the
+    /// sensor), and a cold bind with no prior verify is refused
+    /// (`DEVICE_AUTH_ILLEGAL_ERROR`). This reads the challenge, answers it, and
+    /// writes the handshake back — but writes none of the activation frames
+    /// (`cf`/`d`/`c`), so the sensor's cmd-state is unchanged and its lifetime
+    /// untouched. The extended-lifetime path uses it to make the pre-activation
+    /// bind legal, then activates the sensor itself with a phone-built
+    /// duration. Mirrors `activateRemotely`'s handshake deliberately; only the
+    /// `SyaiActivationSequence.run` step is omitted.
+    public func authenticateForBind(
+        identity: SyaiSensorIdentity,
+        authorize: @Sendable (_ authDev: Data, _ authFlag: Data) async throws -> SyaiRemoteActivation
+    ) async throws {
+        let peripheral = try await connect(mac: identity.mac, expectedPeripheralID: nil, scanTimeout: scanTimeout)
+        defer { peripheral.disconnect() }
+
+        let firmware = await readFirmware(peripheral)
+        try refuseUnverifiedFirmware(peripheral: peripheral, firmwareVersion: firmware.version, parseVersion: firmware.parseVersion)
+
+        let authDev: Data
+        let authFlag: Data
+        do {
+            authDev = try await peripheral.read(SyaiGATT.authDev)
+            authFlag = try await peripheral.read(SyaiGATT.authFlag)
+        } catch {
+            throw SyaiPairingService.Failure.droppedAfterConnect(error.localizedDescription)
+        }
+        logger.debug("bind handshake: challenge read (authDev \(authDev.count) B, authFlag \(authFlag.count) B)")
+        guard authFlag.contains(where: { $0 != 0 }) else {
+            throw SyaiPairingService.Failure.droppedAfterConnect("sensor presented an empty auth challenge")
+        }
+
+        let activation = try await authorize(authDev, authFlag)
+
+        do {
+            try await peripheral.write(activation.authHost, to: SyaiGATT.authHost, withResponse: true)
+            try await peripheral.write(activation.authFlag, to: SyaiGATT.authFlag, withResponse: true)
+        } catch {
+            throw SyaiPairingService.Failure.droppedAfterConnect(error.localizedDescription)
+        }
+        logger.info("bind handshake: server answer written, sensor left unactivated mac=\(SyaiRedact.mac(identity.mac))")
+    }
+
+    public struct LocalActivationOutcome: Sendable {
+        public let peripheralID: UUID
+        public let firmwareVersion: String
+        /// False when the cmd gate found the sensor already activated.
+        public let didActivate: Bool
+        /// What the sensor reports in `activeDuration` afterwards, if readable.
+        public let readbackSeconds: UInt32?
+    }
+
+    /// Activates a factory sensor on a link the phone authenticated itself,
+    /// so the duration frame can carry a lifetime of our choosing. Needs the
+    /// sensor's key group up front (from the bind that precedes it).
+    public func activateLocally(
+        identity: SyaiSensorIdentity,
+        keyGroup: SyaiKeyGroup,
+        coefficients: [Double],
+        durationSeconds: UInt32
+    ) async throws -> LocalActivationOutcome {
+        let s = try await connectAndAuth(
+            mac: identity.mac, keyGroup: keyGroup, expectedPeripheralID: nil, scanTimeout: scanTimeout
+        )
+        defer { s.peripheral.disconnect() }
+        try refuseUnverifiedFirmware(s)
+
+        let encrypt: (Data) throws -> Data = { [aes] payload in
+            try aes.encryptECB(SyaiActivationFrame.zeroPadToBlock(payload), key: s.sessionKey, padding: false)
+        }
+        var didActivate = false
+        do {
+            logger.info(
+                "activating sensor locally mac=\(SyaiRedact.mac(identity.mac)) fw=\"\(s.firmwareVersion)\" duration=\(durationSeconds)s"
+            )
+            try await SyaiActivationSequence.runLocal(
+                transport: s.peripheral,
+                coefficientFrame: SyaiActivationFrame.coefficientFrame(coefficients),
+                durationSeconds: durationSeconds,
+                encrypt: encrypt
+            )
+            didActivate = true
+            logger.info("activated sensor mac=\(SyaiRedact.mac(identity.mac))")
+        } catch let SyaiActivationSequence.ActivationError.alreadyActive(state) {
+            logger.info("sensor already activated (cmd-state \(state)); skipping writes mac=\(SyaiRedact.mac(identity.mac))")
+        }
+
+        let readback = await readActiveDuration(s)
+        logger.info("activeDuration readback: \(readback.map { "\($0)s" } ?? "unreadable") (wrote \(durationSeconds)s)")
+        return LocalActivationOutcome(
+            peripheralID: s.peripheral.peripheralID,
+            firmwareVersion: s.firmwareVersion,
+            didActivate: didActivate,
+            readbackSeconds: readback
+        )
+    }
+
+    /// Best-effort diagnostic read; never fails an activation.
+    private func readActiveDuration(_ link: AuthedLink) async -> UInt32? {
+        guard let raw = try? await link.peripheral.read(SyaiGATT.activeDuration), !raw.isEmpty else { return nil }
+        if raw.count % 16 == 0, let plain = try? aes.decryptECB(raw, key: link.sessionKey, padding: false) {
+            return SyaiExtendedLifetime.decodeReadback(plain)
+        }
+        return SyaiExtendedLifetime.decodeReadback(raw)
+    }
+
     public func rawChannels(from frame: SyaiDecryptedFrame) throws -> SyaiGlucoseDecoder.RawChannels {
         try SyaiFrameParser.rawChannels(from: frame, using: frameParsing)
     }

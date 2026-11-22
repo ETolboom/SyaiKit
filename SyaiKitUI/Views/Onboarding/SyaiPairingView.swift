@@ -131,6 +131,26 @@ struct SyaiPairingView: View {
                     }
                 }
 
+                if viewModel.phase == .confirming || viewModel.phase == .picking {
+                    Section {
+                        Toggle(isOn: $viewModel.extendedLifetime) {
+                            Text("Extended sensor life", comment: "extended lifetime toggle")
+                        }
+                    } footer: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(
+                                "Asks the sensor for up to 30 days instead of its rated life, stepping down until it accepts. Accuracy past the rated life is not guaranteed by Syai. Applies to this activation.",
+                                comment: "extended lifetime toggle footer"
+                            )
+                            Text(
+                                "Experimental: this activation method is not the official one and may fail in a way that permanently destroys the sensor. Use at your own risk.",
+                                comment: "extended lifetime risk warning"
+                            )
+                            .foregroundColor(.orange)
+                        }
+                    }
+                }
+
                 if let error = viewModel.errorMessage {
                     Section {
                         Text(error).foregroundColor(.red)
