@@ -65,6 +65,34 @@ public enum SyaiActivationSequence {
         logger.debug("activation: write sequence complete")
     }
 
+    static func startExtended(
+        transport sensor: SyaiGATTTransport, info: DeviceInfo, minor: Int, sessionKey: Data,
+        seconds: UInt32, beforeStart: (TimeInterval) async -> Void
+    ) async throws {
+        let aes = AESECB()
+        func encrypted(_ data: Data) throws -> Data {
+            try aes.encryptECB(SyaiActivationFrame.zeroPadToBlock(data), key: sessionKey, padding: false)
+        }
+
+        try await sensor.write(SyaiActivationFrame.coefficientFrame(info.coefficients), to: SyaiGATT.ctlDevice, withResponse: true)
+        if minor >= 8 {
+            let values = [info.k, info.b].flatMap { withUnsafeBytes(of: $0.bitPattern.littleEndian) { Array($0) } }
+            try await sensor.write(Data([SyaiActivationFrame.opCalibration]) + encrypted(Data(values)), to: SyaiGATT.ctlDevice, withResponse: true)
+        }
+        let rtc = SyaiActivationFrame.rtcPayload(epochSeconds: UInt32(Date().timeIntervalSince1970))
+        try await sensor.write(rtc, to: SyaiGATT.currentTime, withResponse: true)
+        let duration = try encrypted(SyaiActivationFrame.activeDurationPayload(seconds: seconds))
+        do {
+            try await sensor.write(duration, to: SyaiGATT.activeDuration, withResponse: true)
+        } catch {
+            throw ActivationError.interrupted(at: .duration, error.localizedDescription)
+        }
+        let retain = withUnsafeBytes(of: info.retainSeconds.littleEndian) { Data($0) } + Data([4])
+        try await sensor.write(retain, to: SyaiGATT.ctlDevice, withResponse: true)
+        await beforeStart(Double(seconds))
+        try await sensor.write(encrypted(Data(SyaiActivationFrame.cmdActivate)), to: SyaiGATT.cmd, withResponse: true)
+    }
+
     private static func write(
         _ step: Step, _ data: Data, to characteristic: CBUUID, _ transport: SyaiGATTTransport
     ) async throws {

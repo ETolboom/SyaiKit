@@ -70,6 +70,29 @@ final class SyaiActivationSequenceTests: XCTestCase {
         )
     }
 
+    func testExtendedWearCandidates() {
+        let day: UInt32 = 86400
+        let days = (15...30).reversed().map { UInt32($0) * day }
+        XCTAssertEqual(SyaiBLE.wearCandidates(rated: 15 * 86400), days)
+        XCTAssertEqual(SyaiBLE.wearCandidates(rated: 14 * 86400), days + [14 * day])
+        XCTAssertEqual(SyaiBLE.wearCandidates(rated: 35 * 86400), [35 * day] + days)
+        XCTAssertEqual(SyaiBLE.wearCandidates(rated: .nan), days)
+    }
+
+    func testExtendedActivationWritesWearTimeInSeconds() async throws {
+        let sensor = RecordingTransport()
+        let info = DeviceInfo(mac: "TEST", serialNo: "", batchNo: "", deviceType: "", deviceVersion: "V1.7",
+                              coefficients: [1], k: 1, b: 0, produceTime: Date(), activeDuration: 1209600, preheatDuration: 0)
+        let key = Data(repeating: 1, count: 16)
+        try await SyaiActivationSequence.startExtended(transport: sensor, info: info, minor: 7, sessionKey: key,
+                                                      seconds: 2592000) { XCTAssertEqual($0, 2592000) }
+        XCTAssertEqual(sensor.writes.map(\.characteristic), [
+            SyaiGATT.ctlDevice, SyaiGATT.currentTime, SyaiGATT.activeDuration, SyaiGATT.ctlDevice, SyaiGATT.cmd
+        ])
+        let duration = try AESECB().decryptECB(sensor.writes[2].data, key: key, padding: false)
+        XCTAssertEqual(duration, Data([0x00, 0x8d, 0x27]) + Data(repeating: 0, count: 13))
+    }
+
     func testWriteSetAndOrderMatchTheOfficialApp() async throws {
         let transport = RecordingTransport()
         try await SyaiActivationSequence.run(transport: transport, activation: activation())

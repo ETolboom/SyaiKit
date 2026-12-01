@@ -64,6 +64,28 @@ public struct SyaiServerDeviceBinder: Sendable {
         }
     }
 
+    func bindForPreparation(mac: String, firmware: String) async throws -> SyaiProvisioning {
+        try await sessionRetrying.run(client: client, backend: backend) { client, backend in
+            try await client.ensureAccessToken(bypassKnownLockout: true)
+            guard let userId = backend.userId else { throw BindError.notConfigured }
+            let data = try await client.envelopedPOST(path: "deviceBind/composite/bindV3", body: [
+                "mac": mac, "deviceType": "cgm", "deviceVersion": firmware,
+                "userId": userId, "activeTime": Int(Date().timeIntervalSince1970), "newBindType": 2
+            ])
+            let body = try SyaiServerCalibrationProvider.okDataObject(data)
+            var record = body["cgmDeviceRespVO"] as? [String: Any] ?? body
+            if let method = body["cgmDeviceMethodVO"] as? [String: Any] {
+                for key in ["coefficient", "coeffUpdateTime", "calibrationValueK", "calibrationValueB"] {
+                    if let value = method[key], !(value is NSNull) { record[key] = value }
+                }
+            }
+            guard let responseMAC = record["mac"] as? String, responseMAC.caseInsensitiveCompare(mac) == .orderedSame else {
+                throw SyaiServerCalibrationProvider.ServerError.decode("Missing or wrong sensor MAC")
+            }
+            return try SyaiServerCalibrationProvider.provisioning(fromDeviceBody: record, mac: mac, glucoseSecretKey: backend.glucoseSecretKey)
+        }
+    }
+
     /// The sensor's own coefficients and key group from a successful bind.
     /// Throws when the record is missing or incomplete; callers fall back to
     /// `SyaiBoundSensorLookup`, never to defaults.

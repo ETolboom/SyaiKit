@@ -166,7 +166,7 @@ public struct SyaiBoundSensorLookup: Sendable {
         let activatedAt = ((body["activeTime"] as? NSNumber)?.doubleValue)
             .flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0 / 1000) : nil }
 
-        let deviceInfo = DeviceInfo(
+        var deviceInfo = DeviceInfo(
             mac: mac,
             serialNo: body["serialNo"] as? String ?? "",
             batchNo: body["batchNo"] as? String ?? "",
@@ -180,6 +180,7 @@ public struct SyaiBoundSensorLookup: Sendable {
             activeDuration: activeExpireTimeMs / 1000,
             preheatDuration: preheatPeriodTimeMs / 1000
         )
+        deviceInfo.readPreparationValues(body)
         return SyaiBoundSensor(
             deviceInfo: deviceInfo,
             keyGroup: keyGroup,

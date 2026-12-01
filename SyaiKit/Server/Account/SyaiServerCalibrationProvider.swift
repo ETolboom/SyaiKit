@@ -187,7 +187,7 @@ public struct SyaiServerCalibrationProvider: CalibrationProvider {
             throw ServerError.decode("no 'preheatPeriodTime'")
         }
 
-        let deviceInfo = DeviceInfo(
+        var deviceInfo = DeviceInfo(
             mac: respMac,
             serialNo: body["serialNo"] as? String ?? "",
             batchNo: body["batchNo"] as? String ?? "",
@@ -202,6 +202,7 @@ public struct SyaiServerCalibrationProvider: CalibrationProvider {
             activeDuration: activeExpireTimeMs / 1000,
             preheatDuration: preheatPeriodTimeMs / 1000
         )
+        deviceInfo.readPreparationValues(body)
         let keyGroup = try parseKeyGroup(
             body: body, respMac: respMac, produceTimeRaw: produceTimeRaw, glucoseSecretKey: gsk
         )
@@ -209,7 +210,7 @@ public struct SyaiServerCalibrationProvider: CalibrationProvider {
     }
 
     /// The `data` object of an `OK` response; a non-OK code surfaces as `.business`.
-    private static func okDataObject(_ data: Data) throws -> [String: Any] {
+    static func okDataObject(_ data: Data) throws -> [String: Any] {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw ServerError.decode("not a JSON object")
         }
