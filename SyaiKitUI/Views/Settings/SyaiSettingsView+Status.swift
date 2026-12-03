@@ -8,30 +8,36 @@
 
 import SwiftUI
 import SyaiKit
+import TesseraUI
 
 extension SyaiSettingsView {
+    /// The status area, assembled by TesseraUI's composite.
+    ///
+    /// The order is the composite's: hero artwork, the lifecycle slot, the
+    /// status row, then the kit's notices and its way out. Syai supplies the
+    /// artwork and its required fallback, the lifecycle view as a slot, the
+    /// notice copy and the end action; the arrangement is no longer assembled
+    /// here. Syai's copy, its thresholds and its severity verdicts stay in
+    /// Syai.
+    ///
+    /// Two rows stay outside the composite because it has no slot for them: the
+    /// account-locked-out row carries a Sign In action, and the end-sensor row
+    /// in flight is progress rather than an action. Both are still Syai's rows,
+    /// in the same section.
     @ViewBuilder var statusSection: some View {
         Section {
-            VStack(spacing: 0) {
-                HStack {
-                    Spacer()
-                    Image(imageName: "sensor")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(height: 150)
-                    Spacer()
-                }
-                sensorLifecycleRow.padding(.bottom, 8)
-            }
+            DeviceStatusSection(
+                status: viewModel.sensorStatus.deviceStatus,
+                deviceImage: Image(imageName: "sensor"),
+                deviceFallback: Self.sensorArtworkFallback,
+                lifecycle: DeviceSlot { sensorLifecycleRow },
+                notices: notices,
+                endAction: endAction,
+                endActionTitle: String(localized: "End Sensor", comment: "end sensor")
+            )
 
-            sensorStatusRow
-
-            if viewModel.needsOfficialAppClosed {
-                officialAppConnectedRow
-            }
-
-            if viewModel.showingEndSensorButton {
-                endSensorRow
+            if viewModel.showingEndSensorButton, viewModel.isEndingSensor {
+                endSensorInProgressRow
             }
 
             if viewModel.accountLockedOutElsewhere {
@@ -39,6 +45,37 @@ extension SyaiSettingsView {
             }
         }
     }
+
+    /// The fallback the composite requires. A symbol, so it resolves whether or
+    /// not the bundle carries the artwork; the same one `Image(imageName:)` uses
+    /// when the asset is missing.
+    private static var sensorArtworkFallback: Image {
+        Image(systemName: "sensor.tag.radiowaves.forward")
+    }
+
+    // MARK: Notices
+
+    private var notices: [DeviceNotice] {
+        var notices: [DeviceNotice] = []
+
+        if viewModel.needsOfficialAppClosed {
+            notices.append(
+                DeviceNotice(
+                    id: "official-app",
+                    kind: .warning,
+                    title: String(localized: "Close the Syai App", comment: "official app connected title"),
+                    message: String(
+                        localized: "\(Bundle.main.syaiHostAppName) can't reach this sensor yet. It can only talk to one app at a time, so force-quit the official Syai app (swipe it away in the app switcher) to let \(Bundle.main.syaiHostAppName) connect.",
+                        comment: "official app connected message (1: appName)"
+                    )
+                )
+            )
+        }
+
+        return notices
+    }
+
+    // MARK: Slots
 
     @ViewBuilder private var sensorLifecycleRow: some View {
         switch viewModel.cgmState {
@@ -89,54 +126,22 @@ extension SyaiSettingsView {
         }
     }
 
-    @ViewBuilder private var sensorStatusRow: some View {
-        let status = viewModel.sensorStatus
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: status.iconName)
-                .foregroundStyle(status.iconColor(guidanceColors))
-            VStack(alignment: .leading, spacing: 2) {
-                status.title.fontWeight(.heavy).foregroundStyle(.primary)
-                status.message.foregroundStyle(.secondary)
-            }
-        }
+    /// The destructive way out, as the composite's slot. While the end command
+    /// is in flight there is no action to offer, so the slot is empty and
+    /// `endSensorInProgressRow` shows the progress instead.
+    private var endAction: (() -> Void)? {
+        guard viewModel.showingEndSensorButton, !viewModel.isEndingSensor else { return nil }
+        return { viewModel.activeAlert = .endSensorConfirm }
     }
 
     // MARK: Exceptional cases
 
-    @ViewBuilder private var endSensorRow: some View {
-        Button(action: { viewModel.activeAlert = .endSensorConfirm }) {
-            HStack {
-                Spacer()
-                if viewModel.isEndingSensor {
-                    SwiftUI.ProgressView()
-                    Text(verbatim: viewModel.endSensorStatusText)
-                        .foregroundColor(.secondary)
-                } else {
-                    Text("End Sensor", comment: "end sensor")
-                        .foregroundColor(guidanceColors.critical)
-                }
-                Spacer()
-            }
-            // .fontWeight(_:) on a View is iOS 16+; this target is 15.1.
-            .font(.body.weight(.semibold))
-            .contentShape(Rectangle())
-        }
-        .disabled(viewModel.isEndingSensor)
-    }
-
-    @ViewBuilder private var officialAppConnectedRow: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(guidanceColors.warning)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Close the Syai App", comment: "official app connected title")
-                    .fontWeight(.heavy).foregroundStyle(.primary)
-                Text(
-                    "\(Bundle.main.syaiHostAppName) can't reach this sensor yet. It can only talk to one app at a time, so force-quit the official Syai app (swipe it away in the app switcher) to let \(Bundle.main.syaiHostAppName) connect.",
-                    comment: "official app connected message (1: appName)"
-                )
-                .foregroundStyle(.secondary)
-            }
+    @ViewBuilder private var endSensorInProgressRow: some View {
+        HStack {
+            Spacer()
+            SwiftUI.ProgressView()
+            Text(verbatim: viewModel.endSensorStatusText)
+                .foregroundColor(.secondary)
             Spacer()
         }
     }

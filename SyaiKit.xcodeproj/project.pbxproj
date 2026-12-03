@@ -17,6 +17,7 @@
 		574100000000000000000016 /* SyaiKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 574100000000000000000003 /* SyaiKit.framework */; };
 		574100000000000000000018 /* SyaiKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 574100000000000000000003 /* SyaiKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		574100000000000000000019 /* SyaiKitUI.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 574100000000000000000004 /* SyaiKitUI.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		5741AA0000000000000000B3 /* TesseraUI in Frameworks */ = {isa = PBXBuildFile; productRef = 5741AA0000000000000000B2 /* TesseraUI */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -127,6 +128,7 @@
 				57410000000000000000000F /* SyaiKit.framework in Frameworks */,
 				574100000000000000000010 /* LoopKit.framework in Frameworks */,
 				574100000000000000000011 /* LoopKitUI.framework in Frameworks */,
+				5741AA0000000000000000B3 /* TesseraUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -251,6 +253,7 @@
 			);
 			name = SyaiKitUI;
 			packageProductDependencies = (
+				5741AA0000000000000000B2 /* TesseraUI */,
 			);
 			productName = SyaiKitUI;
 			productReference = 574100000000000000000004 /* SyaiKitUI.framework */;
@@ -324,6 +327,9 @@
 			);
 			mainGroup = 574100000000000000000044;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				5741AA0000000000000000B1 /* XCLocalSwiftPackageReference "TesseraUI" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 574100000000000000000043 /* Products */;
 			projectDirPath = "";
@@ -756,6 +762,21 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		5741AA0000000000000000B1 /* XCLocalSwiftPackageReference "TesseraUI" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../TesseraUI;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		5741AA0000000000000000B2 /* TesseraUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5741AA0000000000000000B1 /* XCLocalSwiftPackageReference "TesseraUI" */;
+			productName = TesseraUI;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 574100000000000000000026 /* Project object */;
 }
