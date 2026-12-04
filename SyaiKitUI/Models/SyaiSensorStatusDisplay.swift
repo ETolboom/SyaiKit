@@ -118,12 +118,13 @@ enum SyaiSensorStatusDisplay: Equatable, CaseIterable {
         }
     }
 
-    /// This state's severity, from the kit's own four roles. The composite
-    /// paints a severity with the host's palette; which state is critical is
-    /// still decided here.
+    /// This state's severity, from the kit's own four roles, one to one. The
+    /// composite paints a severity with the host's palette; which state is
+    /// critical is still decided here.
     var deviceSeverity: DeviceSeverity {
         switch severity {
-        case .neutral, .good: return .acceptable
+        case .neutral: return .neutral
+        case .good: return .positive
         case .warning: return .warning
         case .critical: return .critical
         }
