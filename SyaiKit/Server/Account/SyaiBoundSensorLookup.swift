@@ -150,8 +150,17 @@ public struct SyaiBoundSensorLookup: Sendable {
             throw LookupError.decode(message)
         }
 
-        let activatedAt = ((body["activeTime"] as? NSNumber)?.doubleValue)
-            .flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0 / 1000) : nil }
+        let activatedAt = (body["activeTime"] as? NSNumber).flatMap { timestamp -> Date? in
+            let value = timestamp.doubleValue
+            guard value.isFinite, value > 0 else { return nil }
+            // Older preparation binds sent whole Unix seconds in this millisecond field.
+            if (1_000_000_000..<10_000_000_000).contains(value),
+               value >= provisioning.deviceInfo.produceTime.timeIntervalSince1970,
+               value <= Date().timeIntervalSince1970 {
+                return Date(timeIntervalSince1970: value)
+            }
+            return Date(timeIntervalSince1970: value / 1000)
+        }
         return SyaiBoundSensor(
             deviceInfo: provisioning.deviceInfo,
             keyGroup: provisioning.keyGroup,

@@ -53,7 +53,7 @@ public struct SyaiServerDeviceBinder: Sendable {
         stateInfo: String = ""
     ) async throws -> SyaiBindResult {
         guard backend.isConfigured else { throw BindError.notConfigured }
-        let activeTimeMs = Int(activatedAt.timeIntervalSince1970 * 1000)
+        let activeTimeMs = Self.activeTimeMillis(activatedAt)
         return try await sessionRetrying.run(client: client, backend: backend) { client, _ in
             try await client.bind(
                 mac: mac,
@@ -65,13 +65,12 @@ public struct SyaiServerDeviceBinder: Sendable {
     }
 
     func bindForPreparation(mac: String, firmware: String) async throws -> SyaiProvisioning {
-        try await sessionRetrying.run(client: client, backend: backend) { client, backend in
+        let preparedAt = Date()
+        return try await sessionRetrying.run(client: client, backend: backend) { client, backend in
             try await client.ensureAccessToken(bypassKnownLockout: true)
             guard let userId = backend.userId else { throw BindError.notConfigured }
-            let data = try await client.envelopedPOST(path: "deviceBind/composite/bindV3", body: [
-                "mac": mac, "deviceType": "cgm", "deviceVersion": firmware,
-                "userId": userId, "activeTime": Int(Date().timeIntervalSince1970), "newBindType": 2
-            ])
+            let requestBody = Self.preparationBindBody(mac: mac, firmware: firmware, userId: userId, preparedAt: preparedAt)
+            let data = try await client.envelopedPOST(path: "deviceBind/composite/bindV3", body: requestBody)
             let body = try SyaiServerCalibrationProvider.okDataObject(data)
             let record = SyaiBindResult.sensorRecord(in: body)
             guard let responseMAC = record["mac"] as? String, responseMAC.caseInsensitiveCompare(mac) == .orderedSame else {
@@ -79,6 +78,17 @@ public struct SyaiServerDeviceBinder: Sendable {
             }
             return try SyaiServerCalibrationProvider.provisioning(fromDeviceBody: record, mac: mac, glucoseSecretKey: backend.glucoseSecretKey)
         }
+    }
+
+    static func preparationBindBody(mac: String, firmware: String, userId: String, preparedAt: Date) -> [String: Any] {
+        [
+            "mac": mac, "deviceType": "cgm", "deviceVersion": firmware,
+            "userId": userId, "activeTime": activeTimeMillis(preparedAt), "newBindType": 2
+        ]
+    }
+
+    private static func activeTimeMillis(_ date: Date) -> Int {
+        Int(date.timeIntervalSince1970 * 1000)
     }
 
     /// The sensor's own coefficients and key group from a successful bind.
