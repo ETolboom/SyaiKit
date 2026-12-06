@@ -98,6 +98,12 @@ final class SyaiBoundSensorLookupTests: XCTestCase {
         XCTAssertThrowsError(try SyaiBoundSensorLookup.parse(body: body, glucoseSecretKey: gsk))
     }
 
+    func testNestedAuthInfoForAnotherSensorCannotReplaceBoundRecord() throws {
+        let bound = try boundBody(includeCoefficient: true)
+        let authInfo = try response(["cgmDeviceRespVO": ["mac": "112233445566"]])
+        XCTAssertThrowsError(try SyaiBoundSensorLookup.merged(bound: bound, authInfo: authInfo))
+    }
+
     func testAuthInfoFillsKeysWithoutErasingBoundValues() throws {
         var bound = try boundBody(includeCoefficient: true)
         bound["keyA"] = nil
@@ -108,7 +114,7 @@ final class SyaiBoundSensorLookupTests: XCTestCase {
             "activeExpireTime": 1_814_400_000, "preheatPeriodTime": 1_800_000,
             "activeTime": NSNull()
         ])
-        let merged = SyaiBoundSensorLookup.merged(bound: bound, authInfo: authInfo)
+        let merged = try SyaiBoundSensorLookup.merged(bound: bound, authInfo: authInfo)
         XCTAssertFalse(SyaiBoundSensorLookup.missingForAdoption(merged))
 
         let sensor = try SyaiBoundSensorLookup.parse(body: merged, glucoseSecretKey: gsk)

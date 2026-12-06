@@ -14,7 +14,7 @@ public struct DeviceInfo: Equatable, Sendable, Identifiable, RawRepresentable {
     public let batchNo: String
     public let deviceType: String
     public let deviceVersion: String
-    public let coefficients: [Double]
+    public private(set) var coefficients: [Double]
     public private(set) var k: Double
     public private(set) var b: Double
     public let produceTime: Date
@@ -22,6 +22,7 @@ public struct DeviceInfo: Equatable, Sendable, Identifiable, RawRepresentable {
     public internal(set) var activeDuration: TimeInterval
     public let preheatDuration: TimeInterval
 
+    var glucoseMethod: String?
     var retainSeconds: UInt64 = 172800
     var hasFactoryCalibration = false
 
@@ -71,7 +72,14 @@ public struct DeviceInfo: Equatable, Sendable, Identifiable, RawRepresentable {
     }
 
     public var calibration: Calibration {
-        Calibration(coefficients: coefficients, k: k, b: b)
+        Calibration(coefficients: coefficients, k: k, b: b, method: glucoseMethod)
+    }
+
+    mutating func updateCalibration(_ calibration: Calibration) {
+        coefficients = calibration.coefficients
+        k = calibration.k
+        b = calibration.b
+        glucoseMethod = calibration.sensorProgram?.source
     }
 
     public typealias RawValue = [String: Any]
@@ -92,6 +100,7 @@ public struct DeviceInfo: Equatable, Sendable, Identifiable, RawRepresentable {
         self.k = k
         self.b = b
         produceTime = rawValue["produceTime"] as? Date ?? Date(timeIntervalSince1970: 0)
+        glucoseMethod = rawValue["glucoseMethod"] as? String
         retainSeconds = rawValue["retainSeconds"] as? UInt64 ?? 172800
         hasFactoryCalibration = rawValue["hasFactoryCalibration"] as? Bool ?? false
         expireTime = rawValue["expireTime"] as? Date
@@ -111,6 +120,7 @@ public struct DeviceInfo: Equatable, Sendable, Identifiable, RawRepresentable {
             "b": b,
             "produceTime": produceTime
         ]
+        raw["glucoseMethod"] = glucoseMethod
         raw["retainSeconds"] = retainSeconds
         raw["hasFactoryCalibration"] = hasFactoryCalibration
         raw["expireTime"] = expireTime

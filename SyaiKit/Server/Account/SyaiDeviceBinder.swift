@@ -73,12 +73,7 @@ public struct SyaiServerDeviceBinder: Sendable {
                 "userId": userId, "activeTime": Int(Date().timeIntervalSince1970), "newBindType": 2
             ])
             let body = try SyaiServerCalibrationProvider.okDataObject(data)
-            var record = body["cgmDeviceRespVO"] as? [String: Any] ?? body
-            if let method = body["cgmDeviceMethodVO"] as? [String: Any] {
-                for key in ["coefficient", "coeffUpdateTime", "calibrationValueK", "calibrationValueB"] {
-                    if let value = method[key], !(value is NSNull) { record[key] = value }
-                }
-            }
+            let record = SyaiBindResult.sensorRecord(in: body)
             guard let responseMAC = record["mac"] as? String, responseMAC.caseInsensitiveCompare(mac) == .orderedSame else {
                 throw SyaiServerCalibrationProvider.ServerError.decode("Missing or wrong sensor MAC")
             }
@@ -188,7 +183,7 @@ public extension SyaiEnvelopedClient {
 }
 
 /// The parsed response of `deviceBind/composite/bindV3`. The `method` blob is
-/// persisted verbatim but deliberately not decrypted or compared.
+/// available verbatim for persistence.
 /// `deviceRecord` is the sensor's device record (`cgmDeviceRespVO`) as JSON,
 /// which carries its coefficients and key group.
 public struct SyaiBindResult: Sendable, Equatable {
@@ -214,21 +209,30 @@ public struct SyaiBindResult: Sendable, Equatable {
 
     public var isSuccess: Bool { code == "OK" || code == "SUCCESS" }
 
+    static func sensorRecord(in body: [String: Any]) -> [String: Any] {
+        var record = body["cgmDeviceRespVO"] as? [String: Any] ?? body
+        if let method = body["cgmDeviceMethodVO"] as? [String: Any] {
+            for key in ["coefficient", "coeffUpdateTime", "method", "methodId", "methodUpdateTime", "calibrationValueK", "calibrationValueB"] {
+                if let value = method[key], !(value is NSNull), (value as? String) != "" { record[key] = value }
+            }
+        }
+        return record
+    }
+
     public static func parse(decryptedResponse data: Data) -> SyaiBindResult {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             return SyaiBindResult(code: "OK")
         }
         let code = (root["code"] as? String) ?? "OK"
         let body = root["data"] as? [String: Any]
-        let device = body?["cgmDeviceRespVO"] as? [String: Any]
-        // The method lived in its own VO on the old bind; the V3 record carries it inline.
-        let vo = (body?["cgmDeviceMethodVO"] as? [String: Any]) ?? device
+        let record = body.map(sensorRecord(in:))
+        let hasDevice = body?["cgmDeviceRespVO"] is [String: Any] || record?["mac"] is String
         return SyaiBindResult(
             code: code,
-            methodId: (vo?["methodId"] as? NSNumber)?.intValue,
-            methodUpdateTime: (vo?["methodUpdateTime"] as? NSNumber)?.int64Value,
-            methodBlob: vo?["method"] as? String,
-            deviceRecord: device.flatMap { try? JSONSerialization.data(withJSONObject: $0) }
+            methodId: (record?["methodId"] as? NSNumber)?.intValue,
+            methodUpdateTime: (record?["methodUpdateTime"] as? NSNumber)?.int64Value,
+            methodBlob: record?["method"] as? String,
+            deviceRecord: hasDevice ? record.flatMap { try? JSONSerialization.data(withJSONObject: $0) } : nil
         )
     }
 }
