@@ -23,12 +23,8 @@ public struct DeviceInfo: Equatable, Sendable, Identifiable, RawRepresentable {
     public let preheatDuration: TimeInterval
 
     var glucoseMethod: String?
-    var retainSeconds: UInt64 = 172800
 
-    mutating func readPreparationValues(_ body: [String: Any]) {
-        if let ms = (body["retainTime"] as? NSNumber)?.int64Value, ms >= 1000 {
-            retainSeconds = UInt64(ms / 1000)
-        }
+    mutating func readFactoryCalibration(_ body: [String: Any]) {
         func number(_ key: String) -> Double? {
             if let n = body[key] as? NSNumber { return n.doubleValue }
             return (body[key] as? String).flatMap(Double.init)
@@ -99,7 +95,6 @@ public struct DeviceInfo: Equatable, Sendable, Identifiable, RawRepresentable {
         self.b = b
         produceTime = rawValue["produceTime"] as? Date ?? Date(timeIntervalSince1970: 0)
         glucoseMethod = rawValue["glucoseMethod"] as? String
-        retainSeconds = rawValue["retainSeconds"] as? UInt64 ?? 172800
         expireTime = rawValue["expireTime"] as? Date
         self.activeDuration = activeDuration
         self.preheatDuration = preheatDuration
@@ -118,7 +113,6 @@ public struct DeviceInfo: Equatable, Sendable, Identifiable, RawRepresentable {
             "produceTime": produceTime
         ]
         raw["glucoseMethod"] = glucoseMethod
-        raw["retainSeconds"] = retainSeconds
         raw["expireTime"] = expireTime
         raw["activeDurationSeconds"] = activeDuration
         raw["preheatDurationSeconds"] = preheatDuration

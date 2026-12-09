@@ -202,7 +202,7 @@ public struct SyaiServerCalibrationProvider: CalibrationProvider {
             preheatDuration: preheatPeriodTimeMs / 1000
         )
         deviceInfo.glucoseMethod = try glucoseMethod(for: coefficients, body: body, mac: respMac, secret: gsk)
-        deviceInfo.readPreparationValues(body)
+        deviceInfo.readFactoryCalibration(body)
         let keyGroup = try parseKeyGroup(
             body: body, respMac: respMac, produceTimeRaw: produceTimeRaw, glucoseSecretKey: gsk
         )

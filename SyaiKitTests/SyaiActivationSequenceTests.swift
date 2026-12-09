@@ -150,7 +150,7 @@ final class SyaiActivationSequenceTests: XCTestCase {
                                                    prepareFactorySettings: true) { XCTAssertEqual($0, 2592000) }
         XCTAssertEqual(accepted, 2592000)
         XCTAssertEqual(sensor.writes.map(\.characteristic), [
-            SyaiGATT.ctlDevice, SyaiGATT.currentTime, SyaiGATT.activeDuration, SyaiGATT.ctlDevice, SyaiGATT.cmd
+            SyaiGATT.ctlDevice, SyaiGATT.currentTime, SyaiGATT.activeDuration, SyaiGATT.cmd
         ])
         let duration = try AESECB().decryptECB(sensor.writes[2].data, key: key, padding: false)
         XCTAssertEqual(duration, Data([0x00, 0x8d, 0x27]) + Data(repeating: 0, count: 13))
@@ -232,7 +232,7 @@ final class SyaiActivationSequenceTests: XCTestCase {
         let result = try await activation.attempt(on: retry, sessionKey: key, seconds: seconds,
                                                   prepareFactorySettings: false) { XCTAssertEqual($0, Double(seconds)) }
         XCTAssertEqual(result, Double(seconds))
-        XCTAssertEqual(retry.writes.map(\.characteristic), [SyaiGATT.currentTime, SyaiGATT.activeDuration, SyaiGATT.ctlDevice, SyaiGATT.cmd])
+        XCTAssertEqual(retry.writes.map(\.characteristic), [SyaiGATT.currentTime, SyaiGATT.activeDuration, SyaiGATT.cmd])
         let plain = try AESECB().decryptECB(retry.writes[1].data, key: key, padding: false)
         XCTAssertEqual(plain, SyaiActivationFrame.zeroPadToBlock(SyaiActivationFrame.activeDurationPayload(seconds: seconds)))
     }
