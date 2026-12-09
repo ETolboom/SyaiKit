@@ -156,10 +156,20 @@ final class SyaiActivationSequenceTests: XCTestCase {
         XCTAssertEqual(duration, Data([0x00, 0x8d, 0x27]) + Data(repeating: 0, count: 13))
     }
 
-    private func extendedActivation() throws -> SyaiExtendedActivation {
-        let info = DeviceInfo(mac: "TEST", serialNo: "", batchNo: "", deviceType: "", deviceVersion: "V1.7",
+    private func extendedActivation(firmware: String = "V1.7") throws -> SyaiExtendedActivation {
+        let info = DeviceInfo(mac: "TEST", serialNo: "", batchNo: "", deviceType: "", deviceVersion: firmware,
                               coefficients: [1], k: 1, b: 0, produceTime: Date(), activeDuration: 1209600, preheatDuration: 0)
         return try SyaiExtendedActivation(firmware: info.deviceVersion, info: info)
+    }
+
+    func testV18StartsWithoutFactoryKB() async throws {
+        let sensor = RecordingTransport()
+        sensor.activateOnCommand = true
+        let activation = try extendedActivation(firmware: "V1.8.SH2616")
+        _ = try await activation.attempt(on: sensor, sessionKey: Data(repeating: 1, count: 16),
+                                         seconds: 2592000, prepareFactorySettings: true) { _ in }
+        XCTAssertFalse(sensor.writes.contains { $0.characteristic == SyaiGATT.ctlDevice && $0.data.first == SyaiActivationFrame.opCalibration })
+        XCTAssertEqual(sensor.writes.last?.characteristic, SyaiGATT.cmd)
     }
 
     func testFactorySettingsMustMatchTheFirmwareVariant() {

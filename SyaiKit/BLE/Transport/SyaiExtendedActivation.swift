@@ -14,18 +14,15 @@ struct SyaiExtendedActivation {
     private static let day: UInt32 = 86_400
     private static let validSeconds = (10 * day)...(45 * day)
     private let info: DeviceInfo
-    private let minor: Int
     let candidates: [UInt32]
 
     init(firmware: String, info: DeviceInfo) throws {
-        guard let minor = Self.firmwareMinor(firmware),
+        guard Self.firmwareMinor(firmware) != nil,
               Self.matchesFirmware(firmware, cloud: info.deviceVersion),
               (1...255).contains(info.coefficients.count),
-              info.coefficients.allSatisfy({ Float($0).isFinite }),
-              minor < 8 || (info.hasFactoryCalibration && info.k.isFinite && info.b.isFinite)
+              info.coefficients.allSatisfy({ Float($0).isFinite })
         else { throw SyaiPairingService.Failure.underlying("Missing factory settings for this firmware.") }
         self.info = info
-        self.minor = minor
         candidates = Self.wearCandidates(rated: info.activeDuration)
     }
 
@@ -71,7 +68,8 @@ struct SyaiExtendedActivation {
         }
         let command = try encrypt(Data(SyaiActivationFrame.cmdActivate), key: sessionKey)
         if prepareFactorySettings {
-            try await writeFactorySettings(on: sensor, sessionKey: sessionKey)
+            let coefficients = SyaiActivationFrame.coefficientFrame(info.coefficients)
+            try await sensor.write(coefficients, to: SyaiGATT.ctlDevice, withResponse: true)
         }
         let rtc = SyaiActivationFrame.rtcPayload(epochSeconds: UInt32(Date().timeIntervalSince1970))
         try await sensor.write(rtc, to: SyaiGATT.currentTime, withResponse: true)
@@ -95,16 +93,6 @@ struct SyaiExtendedActivation {
 
     private func encrypt(_ payload: Data, key: Data) throws -> Data {
         try AESECB().encryptECB(SyaiActivationFrame.zeroPadToBlock(payload), key: key, padding: false)
-    }
-
-    private func writeFactorySettings(on sensor: SyaiGATTTransport, sessionKey: Data) async throws {
-        let coefficient = SyaiActivationFrame.coefficientFrame(info.coefficients)
-        try await sensor.write(coefficient, to: SyaiGATT.ctlDevice, withResponse: true)
-        if minor >= 8 {
-            let values = [info.k, info.b].flatMap { withUnsafeBytes(of: $0.bitPattern.littleEndian) { Array($0) } }
-            let calibration = try Data([SyaiActivationFrame.opCalibration]) + encrypt(Data(values), key: sessionKey)
-            try await sensor.write(calibration, to: SyaiGATT.ctlDevice, withResponse: true)
-        }
     }
 
     private func requestDuration(_ seconds: UInt32, on sensor: SyaiGATTTransport, sessionKey: Data) async throws -> TimeInterval? {

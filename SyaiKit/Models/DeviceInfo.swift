@@ -24,7 +24,6 @@ public struct DeviceInfo: Equatable, Sendable, Identifiable, RawRepresentable {
 
     var glucoseMethod: String?
     var retainSeconds: UInt64 = 172800
-    var hasFactoryCalibration = false
 
     mutating func readPreparationValues(_ body: [String: Any]) {
         if let ms = (body["retainTime"] as? NSNumber)?.int64Value, ms >= 1000 {
@@ -37,7 +36,6 @@ public struct DeviceInfo: Equatable, Sendable, Identifiable, RawRepresentable {
         if let k = number("calibrationValueK"), let b = number("calibrationValueB"), k.isFinite, b.isFinite {
             self.k = k
             self.b = b
-            hasFactoryCalibration = true
         }
     }
 
@@ -102,7 +100,6 @@ public struct DeviceInfo: Equatable, Sendable, Identifiable, RawRepresentable {
         produceTime = rawValue["produceTime"] as? Date ?? Date(timeIntervalSince1970: 0)
         glucoseMethod = rawValue["glucoseMethod"] as? String
         retainSeconds = rawValue["retainSeconds"] as? UInt64 ?? 172800
-        hasFactoryCalibration = rawValue["hasFactoryCalibration"] as? Bool ?? false
         expireTime = rawValue["expireTime"] as? Date
         self.activeDuration = activeDuration
         self.preheatDuration = preheatDuration
@@ -122,7 +119,6 @@ public struct DeviceInfo: Equatable, Sendable, Identifiable, RawRepresentable {
         ]
         raw["glucoseMethod"] = glucoseMethod
         raw["retainSeconds"] = retainSeconds
-        raw["hasFactoryCalibration"] = hasFactoryCalibration
         raw["expireTime"] = expireTime
         raw["activeDurationSeconds"] = activeDuration
         raw["preheatDurationSeconds"] = preheatDuration
