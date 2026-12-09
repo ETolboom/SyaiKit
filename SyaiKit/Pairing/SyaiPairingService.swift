@@ -258,12 +258,11 @@ public final class SyaiPairingService {
 
         if let peripheral = pending.preparationPeripheral {
             onStage(.activating)
-            let materials: SyaiProvisioning
-            if resumed != nil, let bound = try await boundSensorLookup?.boundSensor(),
-               bound.mac.caseInsensitiveCompare(identity.mac) == .orderedSame {
-                materials = SyaiProvisioning(deviceInfo: bound.deviceInfo, keyGroup: bound.keyGroup)
-            } else {
-                materials = try await binder.bindForPreparation(mac: identity.mac, firmware: pending.deviceVersion)
+            let materials = try await Self.preparationMaterials(for: identity.mac) {
+                guard resumed != nil else { return nil }
+                return try await self.boundSensorLookup?.boundSensor()
+            } bind: {
+                try await binder.bindForPreparation(mac: identity.mac, firmware: pending.deviceVersion)
             }
             if let expectedCoefficients, !Self.coefficientsMatch(expectedCoefficients, materials.deviceInfo.coefficients) {
                 throw Failure.calibrationMismatch
@@ -301,6 +300,30 @@ public final class SyaiPairingService {
             activatedAt: pending.activatedAt,
             methodBlob: methodBlob
         )
+    }
+
+    static func preparationMaterials(
+        for mac: String,
+        lookup: () async throws -> SyaiBoundSensor?,
+        bind: () async throws -> SyaiProvisioning
+    ) async throws -> SyaiProvisioning {
+        do {
+            if let bound = try await lookup(), bound.mac.caseInsensitiveCompare(mac) == .orderedSame {
+                return SyaiProvisioning(deviceInfo: bound.deviceInfo, keyGroup: bound.keyGroup)
+            }
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as URLError where error.code == .cancelled {
+            throw error
+        } catch SyaiEnvelopedClient.TransportError.accountLockedOutElsewhere {
+            throw Failure.accountLoggedOutElsewhere
+        } catch let error as SyaiEnvelopedClient.TransportError where error.isAccountLoggedInElsewhere {
+            throw Failure.accountLoggedOutElsewhere
+        } catch {
+            // The preparation bind can also supply the sensor record.
+        }
+        try Task.checkCancellation()
+        return try await bind()
     }
 
     static func resumeWithFactoryDuration(

@@ -10,6 +10,47 @@
 import XCTest
 
 final class SyaiPairingServiceTests: XCTestCase {
+    func testPreparationFallsBackToBindWhenLookupFailsOrReturnsAnotherSensor() async throws {
+        let info = DeviceInfo(mac: "AABB", serialNo: "", batchNo: "", deviceType: "", deviceVersion: "V1.7",
+                              coefficients: [1], k: 1, b: 0, produceTime: Date(), activeDuration: 1209600, preheatDuration: 0)
+        let keys = SyaiKeyGroup(raw: Data([1]))
+        let bound = SyaiBoundSensor(deviceInfo: info, keyGroup: keys, activatedAt: nil)
+        let materials = SyaiProvisioning(deviceInfo: info, keyGroup: keys)
+        for lookup: () throws -> SyaiBoundSensor? in [{ throw URLError(.timedOut) }, { nil }, { bound }] {
+            var bindCalls = 0
+            let result = try await SyaiPairingService.preparationMaterials(for: "CCDD", lookup: lookup) {
+                bindCalls += 1
+                return materials
+            }
+            XCTAssertEqual(result, materials)
+            XCTAssertEqual(bindCalls, 1)
+        }
+        let reused = try await SyaiPairingService.preparationMaterials(for: "aabb", lookup: { bound }) {
+            XCTFail("Unexpected bind")
+            return materials
+        }
+        XCTAssertEqual(reused, materials)
+    }
+
+    func testPreparationStopsOnCancellationOrRevokedSession() async {
+        let errors: [Error] = [CancellationError(), URLError(.cancelled), SyaiEnvelopedClient.TransportError.accountLockedOutElsewhere,
+                               SyaiEnvelopedClient.TransportError.sessionRejected("AuthFailed_LoginElsewhere")]
+        for error in errors {
+            do {
+                _ = try await SyaiPairingService.preparationMaterials(for: "AABB", lookup: { throw error }) {
+                    XCTFail("Unexpected bind")
+                    throw error
+                }
+                XCTFail("Expected failure")
+            } catch is CancellationError {
+            } catch let error as URLError where error.code == .cancelled {
+            } catch SyaiPairingService.Failure.accountLoggedOutElsewhere {
+            } catch {
+                XCTFail("Unexpected error: \(error)")
+            }
+        }
+    }
+
     /// NFC is off the shipping path, so the dormant-sensor copy must not
     /// suggest tapping the phone.
     func testSensorDormantNeedsNFCDescription() {
