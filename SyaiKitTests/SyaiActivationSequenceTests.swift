@@ -150,9 +150,10 @@ final class SyaiActivationSequenceTests: XCTestCase {
                                                    prepareFactorySettings: true) { XCTAssertEqual($0, 2592000) }
         XCTAssertEqual(accepted, 2592000)
         XCTAssertEqual(sensor.writes.map(\.characteristic), [
-            SyaiGATT.ctlDevice, SyaiGATT.currentTime, SyaiGATT.activeDuration, SyaiGATT.cmd
+            SyaiGATT.ctlDevice, SyaiGATT.activeDuration, SyaiGATT.currentTime, SyaiGATT.cmd
         ])
-        let duration = try AESECB().decryptECB(sensor.writes[2].data, key: key, padding: false)
+        XCTAssertEqual(sensor.writes[2].data, Data([0, 0, 0, 0]))
+        let duration = try AESECB().decryptECB(sensor.writes[1].data, key: key, padding: false)
         XCTAssertEqual(duration, Data([0x00, 0x8d, 0x27]) + Data(repeating: 0, count: 13))
     }
 
@@ -223,7 +224,7 @@ final class SyaiActivationSequenceTests: XCTestCase {
                                              prepareFactorySettings: true) { _ in XCTFail("duration rejected") }
             XCTFail("expected duration rejection")
         } catch SyaiExtendedActivation.DurationRejected.bySensor {}
-        XCTAssertEqual(first.writes.map(\.characteristic), [SyaiGATT.ctlDevice, SyaiGATT.currentTime])
+        XCTAssertEqual(first.writes.map(\.characteristic), [SyaiGATT.ctlDevice])
 
         let retry = RecordingTransport()
         retry.activateOnCommand = true
@@ -232,9 +233,23 @@ final class SyaiActivationSequenceTests: XCTestCase {
         let result = try await activation.attempt(on: retry, sessionKey: key, seconds: seconds,
                                                   prepareFactorySettings: false) { XCTAssertEqual($0, Double(seconds)) }
         XCTAssertEqual(result, Double(seconds))
-        XCTAssertEqual(retry.writes.map(\.characteristic), [SyaiGATT.currentTime, SyaiGATT.activeDuration, SyaiGATT.cmd])
-        let plain = try AESECB().decryptECB(retry.writes[1].data, key: key, padding: false)
+        XCTAssertEqual(retry.writes.map(\.characteristic), [SyaiGATT.activeDuration, SyaiGATT.currentTime, SyaiGATT.cmd])
+        XCTAssertEqual(retry.writes[1].data, Data([0, 0, 0, 0]))
+        let plain = try AESECB().decryptECB(retry.writes[0].data, key: key, padding: false)
         XCTAssertEqual(plain, SyaiActivationFrame.zeroPadToBlock(SyaiActivationFrame.activeDurationPayload(seconds: seconds)))
+    }
+
+    func testExtendedActivationStopsBeforeStartWhenRTCWriteFails() async throws {
+        let sensor = RecordingTransport()
+        sensor.failWriteTo = SyaiGATT.currentTime
+        sensor.writeError = SyaiBLEPeripheral.PeripheralError.timeout
+        let activation = try extendedActivation()
+        do {
+            _ = try await activation.attempt(on: sensor, sessionKey: Data(repeating: 1, count: 16),
+                                             seconds: 2592000, prepareFactorySettings: true) { _ in XCTFail("Unexpected start") }
+            XCTFail("Expected RTC failure")
+        } catch SyaiBLEPeripheral.PeripheralError.timeout {}
+        XCTAssertEqual(sensor.writes.map(\.characteristic), [SyaiGATT.ctlDevice, SyaiGATT.activeDuration])
     }
 
     func testMissingDurationUsesFactoryWearAndTimeoutAborts() async throws {

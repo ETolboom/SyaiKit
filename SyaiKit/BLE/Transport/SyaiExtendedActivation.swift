@@ -71,9 +71,9 @@ struct SyaiExtendedActivation {
             let coefficients = SyaiActivationFrame.coefficientFrame(info.coefficients)
             try await sensor.write(coefficients, to: SyaiGATT.ctlDevice, withResponse: true)
         }
-        let rtc = SyaiActivationFrame.rtcPayload(epochSeconds: UInt32(Date().timeIntervalSince1970))
-        try await sensor.write(rtc, to: SyaiGATT.currentTime, withResponse: true)
         let acknowledgedDuration = try await requestDuration(seconds, on: sensor, sessionKey: sessionKey)
+        let rtc = SyaiActivationFrame.rtcPayload(epochSeconds: 0)
+        try await sensor.write(rtc, to: SyaiGATT.currentTime, withResponse: true)
         try Task.checkCancellation()
         await beforeStart(acknowledgedDuration)
         try Task.checkCancellation()
