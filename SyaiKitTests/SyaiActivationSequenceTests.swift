@@ -78,6 +78,60 @@ final class SyaiActivationSequenceTests: XCTestCase {
         )
     }
 
+    private actor Checkpoints {
+        var saved: [SyaiPendingBind] = []
+        func append(_ pending: SyaiPendingBind) { saved.append(pending) }
+    }
+
+    func testFactoryFallbackKeepsPreparationUntilStart() async throws {
+        let sensor = RecordingTransport()
+        let saved = Checkpoints()
+        let original = SyaiPendingBind(mac: "TEST", deviceVersion: "V1.7", activatedAt: .distantPast,
+                                       preparationPeripheral: sensor.peripheralID, acceptedDuration: 2592000)
+        sensor.failWriteTo = SyaiGATT.activeDuration
+        func resume(_ pending: SyaiPendingBind) async throws -> SyaiPendingBind {
+            try await SyaiPairingService.resumeWithFactoryDuration(pending, onActivated: { await saved.append($0) }) { beforeStart in
+                try await SyaiActivationSequence.run(transport: sensor, activation: self.activation(), beforeStart: beforeStart)
+            }
+        }
+        do {
+            _ = try await resume(original)
+            XCTFail("Expected duration failure")
+        } catch SyaiActivationSequence.ActivationError.interrupted(at: .duration, _) {}
+        let beforeStart = await saved.saved
+        XCTAssertTrue(beforeStart.isEmpty)
+
+        sensor.failWriteTo = SyaiGATT.cmd
+        do {
+            _ = try await resume(original)
+            XCTFail("Expected start failure")
+        } catch SyaiActivationSequence.ActivationError.interrupted(at: .activate, _) {}
+        let afterStart = await saved.saved
+        let attempted = try XCTUnwrap(afterStart.last)
+        XCTAssertEqual(attempted.preparationPeripheral, sensor.peripheralID)
+        XCTAssertGreaterThan(attempted.activatedAt, original.activatedAt)
+        XCTAssertNil(attempted.acceptedDuration)
+
+        sensor.failWriteTo = nil
+        let started = try await resume(attempted)
+        XCTAssertNil(started.preparationPeripheral)
+        XCTAssertNil(started.acceptedDuration)
+        XCTAssertEqual(sensor.writes.last?.data, activateFrame)
+        XCTAssertEqual(sensor.writes.last { $0.characteristic == SyaiGATT.activeDuration }?.data, durationFrame)
+    }
+
+    func testFactoryFallbackPreservesStartWhenAlreadyActive() async throws {
+        let original = SyaiPendingBind(mac: "TEST", deviceVersion: "E2(V1.7)", activatedAt: .distantPast,
+                                       preparationPeripheral: UUID(), acceptedDuration: 2592000)
+        let saved = Checkpoints()
+        let started = try await SyaiPairingService.resumeWithFactoryDuration(original, onActivated: { await saved.append($0) }) { _ in }
+        XCTAssertEqual(started.activatedAt, original.activatedAt)
+        XCTAssertEqual(started.acceptedDuration, original.acceptedDuration)
+        XCTAssertNil(started.preparationPeripheral)
+        let checkpoints = await saved.saved
+        XCTAssertEqual(checkpoints, [started])
+    }
+
     func testExtendedWearCandidates() {
         let day: UInt32 = 86400
         let days = (15...30).reversed().map { UInt32($0) * day }

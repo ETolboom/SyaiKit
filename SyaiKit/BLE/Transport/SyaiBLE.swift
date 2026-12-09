@@ -98,10 +98,23 @@ public final class SyaiBLE: @unchecked Sendable {
         prepareOnly: Bool = false,
         authorize: @Sendable (_ authDev: Data, _ authFlag: Data) async throws -> SyaiRemoteActivation
     ) async throws -> RemoteActivationOutcome {
-        let peripheral = try await connect(mac: identity.mac, expectedPeripheralID: nil, scanTimeout: scanTimeout)
+        try await activateRemotely(identity: identity, prepareOnly: prepareOnly, resuming: nil, beforeStart: {}, authorize: authorize)
+    }
+
+    func activateRemotely(
+        identity: SyaiSensorIdentity, prepareOnly: Bool = false, resuming preparation: SyaiPendingBind?,
+        beforeStart: () async -> Void,
+        authorize: @Sendable (_ authDev: Data, _ authFlag: Data) async throws -> SyaiRemoteActivation
+    ) async throws -> RemoteActivationOutcome {
+        let peripheral = try await connect(mac: identity.mac, expectedPeripheralID: preparation?.preparationPeripheral, scanTimeout: scanTimeout)
         defer { peripheral.disconnect() }
 
         let firmware = await readFirmware(peripheral)
+        if let preparation {
+            guard peripheral.peripheralID == preparation.preparationPeripheral, firmware.version == preparation.deviceVersion else {
+                throw SyaiPairingService.Failure.underlying("The sensor or firmware changed during pairing.")
+            }
+        }
         try refuseUnverifiedFirmware(peripheral: peripheral, firmwareVersion: firmware.version, parseVersion: firmware.parseVersion)
 
         let authDev: Data
@@ -143,10 +156,13 @@ public final class SyaiBLE: @unchecked Sendable {
         var didActivate = false
         do {
             logger.info("activating sensor mac=\(SyaiRedact.mac(identity.mac)) fw=\"\(firmware.version)\"")
-            try await SyaiActivationSequence.run(transport: peripheral, activation: activation)
+            try await SyaiActivationSequence.run(transport: peripheral, activation: activation, beforeStart: beforeStart)
             didActivate = true
             logger.info("activated sensor mac=\(SyaiRedact.mac(identity.mac))")
         } catch let SyaiActivationSequence.ActivationError.alreadyActive(state) {
+            if preparation != nil, state > Self.healthyCmdState {
+                throw SyaiPairingService.Failure.underlying("This sensor has ended.")
+            }
             logger.info("sensor already activated (cmd-state \(state)); skipping writes mac=\(SyaiRedact.mac(identity.mac))")
         }
         return RemoteActivationOutcome(
