@@ -215,6 +215,7 @@ final class SyaiUIController: UINavigationController, CGMManagerOnboarding, Comp
             let account = cgmManager.account
             let view = SyaiAccountView(
                 email: account?.email ?? "",
+                region: account?.region ?? .global,
                 sessionValid: account?.hasValidSession ?? false,
                 refreshExpiry: account?.refreshTokenExpiry,
                 accountLockedOutElsewhere: cgmManager.state.accountLockedOutElsewhere,

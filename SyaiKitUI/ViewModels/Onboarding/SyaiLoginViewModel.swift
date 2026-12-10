@@ -14,6 +14,9 @@ import SyaiKit
     @Published var email: String
     @Published var password: String = ""
     @Published var keepLoggedIn: Bool = true
+    /// Tenant to sign in to. Re-login starts on the stored account's region; a fresh
+    /// login starts on the one suggested by the device region (never the language).
+    @Published var region: SyaiRegion
     @Published var isBusy = false
     @Published var errorMessage: String?
 
@@ -26,6 +29,7 @@ import SyaiKit
         self.cgmManager = cgmManager
         self.onLoggedIn = onLoggedIn
         email = cgmManager.account?.email ?? ""
+        region = cgmManager.account?.region ?? SyaiRegion.suggested()
     }
 
     var canSubmit: Bool {
@@ -65,6 +69,7 @@ import SyaiKit
                 try await self.cgmManager.login(
                     email: email,
                     password: password,
+                    region: self.region,
                     keepLoggedIn: self.keepLoggedIn
                 )
                 self.isBusy = false

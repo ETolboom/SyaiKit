@@ -33,7 +33,7 @@ extension SyaiCGMManager {
     public func login(
         email: String,
         password: String,
-        region: SyaiRegion = .global, // UI picks the region in a follow-up unit
+        region: SyaiRegion,
         keepLoggedIn: Bool = true
     ) async throws {
         let provider = makeLoginProvider(email: email, password: password, region: region, session: .shared)
