@@ -34,19 +34,20 @@ public enum SyaiRegion: String, Codable, CaseIterable, Sendable {
     }
 
     /// App version string reported in the `versionName` header.
-    /// Global / China are still on the identity this client was verified against;
-    /// moving them to the current release is a separate, revertable change.
+    /// Global / China mirror the global app (1.39.0), Russia the RU app (1.38.0).
     public var versionName: String {
         switch self {
-        case .global, .china: return "1.35.0"
+        case .global, .china: return "1.39.0"
         case .russia: return "1.38.0"
         }
     }
 
-    /// Build number reported in the `versionCode` header. iOS and Android share build numbers.
+    /// Build number reported in the `versionCode` header (`CFBundleVersion` on iOS).
+    ///
+    /// Global / China: 264831 for 1.39.0; Russia: 264631 for 1.38.0.
     public var versionCode: String {
         switch self {
-        case .global, .china: return "263931"
+        case .global, .china: return "264831"
         case .russia: return "264631"
         }
     }

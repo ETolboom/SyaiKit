@@ -28,13 +28,13 @@ final class SyaiRegionTests: XCTestCase {
         XCTAssertEqual(template.endpoint("user/mail/login").absoluteString,
                        "https://api.syai.com/cgm/security/app/server/user/mail/login")
         XCTAssertEqual(template.packageName, "com.syai.tag")
-        XCTAssertEqual(template.versionName, "1.35.0")
-        XCTAssertEqual(template.versionCode, "263931")
+        XCTAssertEqual(template.versionName, "1.39.0")
+        XCTAssertEqual(template.versionCode, "264831")
 
         let headers = headers(for: .global)
         XCTAssertEqual(headers["packageName"], "com.syai.tag")
-        XCTAssertEqual(headers["versionName"], "1.35.0")
-        XCTAssertEqual(headers["versionCode"], "263931")
+        XCTAssertEqual(headers["versionName"], "1.39.0")
+        XCTAssertEqual(headers["versionCode"], "264831")
         // No override: headers follow the device locale, like the official global app.
         let deviceRegion = Locale.current.region?.identifier ?? "US"
         XCTAssertEqual(headers["country"], deviceRegion)
@@ -65,13 +65,13 @@ final class SyaiRegionTests: XCTestCase {
                        "https://api.aliyun.syai.com/cgm/security/app/server/user/mail/login")
         // China has no separate bundle id; it shares the global package.
         XCTAssertEqual(template.packageName, "com.syai.tag")
-        XCTAssertEqual(template.versionName, "1.35.0")
-        XCTAssertEqual(template.versionCode, "263931")
+        XCTAssertEqual(template.versionName, "1.39.0")
+        XCTAssertEqual(template.versionCode, "264831")
 
         let headers = headers(for: .china)
         XCTAssertEqual(headers["packageName"], "com.syai.tag")
-        XCTAssertEqual(headers["versionName"], "1.35.0")
-        XCTAssertEqual(headers["versionCode"], "263931")
+        XCTAssertEqual(headers["versionName"], "1.39.0")
+        XCTAssertEqual(headers["versionCode"], "264831")
         XCTAssertEqual(headers["country"], "CN")
         XCTAssertEqual(headers["region"], "CN")
     }
