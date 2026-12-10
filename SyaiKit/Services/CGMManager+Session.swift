@@ -30,15 +30,38 @@ extension SyaiCGMManager {
         }
     }
 
-    public func login(email: String, password: String, keepLoggedIn: Bool = true) async throws {
-        let provider = SyaiLoginCredentialProvider(email: email, password: password, template: .syaiTemplate)
+    public func login(
+        email: String,
+        password: String,
+        region: SyaiRegion = .global, // UI picks the region in a follow-up unit
+        keepLoggedIn: Bool = true
+    ) async throws {
+        let provider = makeLoginProvider(email: email, password: password, region: region, session: .shared)
         let backend = try await provider.backend()
         let session = SyaiAccountSession(
             email: email,
             backend: backend,
-            password: keepLoggedIn ? password : nil
+            password: keepLoggedIn ? password : nil,
+            region: region
         )
         await MainActor.run { self.installSession(session) }
+    }
+
+    /// Fresh-login provider for one tenant. Production paths pass `.shared`; tests pass a
+    /// stubbed session. Keeping this in one place is what makes `login` and silent
+    /// re-login agree on which host they authenticate against.
+    func makeLoginProvider(
+        email: String,
+        password: String,
+        region: SyaiRegion,
+        session: URLSession
+    ) -> SyaiLoginCredentialProvider {
+        SyaiLoginCredentialProvider(
+            email: email,
+            password: password,
+            template: SyaiBackend.template(for: region),
+            session: session
+        )
     }
 
     @MainActor private func installSession(_ session: SyaiAccountSession) {
@@ -54,18 +77,31 @@ extension SyaiCGMManager {
     }
 
     @discardableResult public func attemptSilentRelogin() async -> SyaiBackend? {
+        await attemptSilentRelogin(session: .shared)
+    }
+
+    /// Same as `attemptSilentRelogin()`, with an injectable session for tests. Authenticates
+    /// against the tenant stored on the account, never the global default.
+    func attemptSilentRelogin(session: URLSession) async -> SyaiBackend? {
         guard let account, let password = account.password, !password.isEmpty else { return nil }
         let email = account.email
+        let region = account.region
         return await sessionRecovery.run {
             do {
-                let provider = SyaiLoginCredentialProvider(
+                let provider = self.makeLoginProvider(
                     email: email,
                     password: password,
-                    template: .syaiTemplate
+                    region: region,
+                    session: session
                 )
                 let backend = try await provider.backend()
-                let session = SyaiAccountSession(email: email, backend: backend, password: password)
-                await MainActor.run { self.installSession(session) }
+                let reloggedIn = SyaiAccountSession(
+                    email: email,
+                    backend: backend,
+                    password: password,
+                    region: region
+                )
+                await MainActor.run { self.installSession(reloggedIn) }
                 self.logger.info("silent re-login succeeded for \(SyaiRedact.email(email))")
                 return backend
             } catch {
