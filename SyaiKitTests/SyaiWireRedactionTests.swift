@@ -62,6 +62,27 @@ final class SyaiWireRedactionTests: XCTestCase {
         XCTAssertTrue(out.contains("EEFF"))
     }
 
+    /// The takeover path logs both responses at every verbosity, so they reach the host's log export.
+    func testBoundSensorResponsesRedactKeysCoefficientsAndIdentifiers() {
+        let bind = redacted("""
+        {"code":"OK","data":{"mac":"AABBCCDDEEFF","userId":"USERID123456","deviceVersion":"V1.7.SH22601.3",\
+        "coefficient":"ENCRYPTEDCOEFFBLOB","coeffUpdateTime":1700000000000,"activeTime":1700000000000}}
+        """)
+        XCTAssertFalse(bind.contains("AABBCCDDEEFF"))
+        XCTAssertFalse(bind.contains("USERID123456"))
+        XCTAssertFalse(bind.contains("ENCRYPTEDCOEFFBLOB"))
+        XCTAssertTrue(bind.contains("V1.7.SH22601.3"))
+
+        let authInfo = redacted("""
+        {"code":"OK","data":{"mac":"AABBCCDDEEFF","keyA":"KEYABASE64BLOB","serialNo":"SERIALNUMBER",\
+        "produceTime":1700000000000,"activeExpireTime":1209600000}}
+        """)
+        XCTAssertFalse(authInfo.contains("AABBCCDDEEFF"))
+        XCTAssertFalse(authInfo.contains("KEYABASE64BLOB"))
+        XCTAssertFalse(authInfo.contains("SERIALNUMBER"))
+        XCTAssertTrue(authInfo.contains("1209600000"))
+    }
+
     func testNumericUserIdIsRedacted() {
         let out = redacted("""
         {"code":"OK","data":{"userId":12345678,"customerId":12345678}}
