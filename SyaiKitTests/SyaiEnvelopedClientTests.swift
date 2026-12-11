@@ -563,8 +563,13 @@ final class SyaiEnvelopedClientTests: XCTestCase {
             }
             XCTAssertEqual(code, "User_InvalidParams")
             XCTAssertEqual(message, "Incorrect account or password entered.")
-            // A mapped code's description is our own localized text.
-            XCTAssertEqual(error.description, SyaiLoginErrorCode.invalidParams.description)
+            // A mapped code's description is our own localized text. A wrong
+            // password and a wrong region are indistinguishable here, so the
+            // region hint rides along (see `SyaiLoginErrorTests`).
+            XCTAssertEqual(
+                error.description,
+                SyaiLoginErrorCode.invalidParams.description + ". " + SyaiLoginErrorCode.regionMismatchHint
+            )
         }
     }
 

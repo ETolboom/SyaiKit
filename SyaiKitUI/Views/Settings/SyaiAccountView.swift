@@ -17,6 +17,9 @@ struct SyaiAccountView: View {
     @Environment(\.guidanceColors) private var guidanceColors
 
     let email: String
+    /// Account's tenant, from the in-memory session (a lockout deletes the Keychain copy).
+    /// Read-only: switching region means logging out and signing in again.
+    let region: SyaiRegion
     let sessionValid: Bool
     let refreshExpiry: Date?
     let accountLockedOutElsewhere: Bool
@@ -33,6 +36,7 @@ struct SyaiAccountView: View {
 
     init(
         email: String,
+        region: SyaiRegion,
         sessionValid: Bool,
         refreshExpiry: Date?,
         accountLockedOutElsewhere: Bool = false,
@@ -42,6 +46,7 @@ struct SyaiAccountView: View {
         onLoginAgain: @escaping () -> Void = {}
     ) {
         self.email = email
+        self.region = region
         self.sessionValid = sessionValid
         self.refreshExpiry = refreshExpiry
         self.accountLockedOutElsewhere = accountLockedOutElsewhere
@@ -70,6 +75,10 @@ struct SyaiAccountView: View {
         List {
             Section {
                 labelValueRow(Text("Email", comment: "account email"), Text(verbatim: email))
+                labelValueRow(
+                    Text("Region", comment: "account region"),
+                    Text(verbatim: region.displayName)
+                )
                 // Show the concrete refresh-token expiry (the ~265-day window)
                 // rather than a bare "Active", since the date is the useful fact.
                 // Fall back to a status word only when no expiry is known.

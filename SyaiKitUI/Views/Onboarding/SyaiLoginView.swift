@@ -43,6 +43,38 @@ struct SyaiLoginView: View {
                 .cardBackground()
 
                 VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Label {
+                            Text("Region", comment: "login region picker label")
+                        } icon: {
+                            Image(systemName: "globe").foregroundColor(.accentColor)
+                        }
+                        Spacer()
+                        Picker(
+                            selection: $viewModel.region,
+                            label: Text("Region", comment: "login region picker label")
+                        ) {
+                            ForEach(SyaiRegion.allCases, id: \.self) { region in
+                                Text(region.displayName).tag(region)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .labelsHidden()
+                    }
+                    Text(
+                        viewModel.region == .china
+                            ? "Email login only; not yet verified with a real account."
+                            : "Choose the region where your Syai account was created.",
+                        comment: "login region footer"
+                    )
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(16)
+                .cardBackground()
+
+                VStack(alignment: .leading, spacing: 10) {
                     Toggle(isOn: $viewModel.keepLoggedIn) {
                         Label {
                             Text("Keep me logged in", comment: "keep logged in toggle")

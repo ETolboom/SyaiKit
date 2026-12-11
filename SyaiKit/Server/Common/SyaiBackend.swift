@@ -58,9 +58,9 @@ public struct SyaiBackend: Sendable {
         appName: String,
         deviceId: String,
         glucoseSecretKey: String? = nil,
-        packageName: String = "com.syai.tag",
-        versionName: String = "1.35.0",
-        versionCode: String = "263931",
+        packageName: String = SyaiRegion.global.packageName,
+        versionName: String = SyaiRegion.global.versionName,
+        versionCode: String = SyaiRegion.global.versionCode,
         userAgent: String = "ios",
         unit: String = "mmol_L",
         deviceModel: String = SyaiBackend.deviceHardwareModel,
@@ -140,17 +140,30 @@ public struct SyaiBackend: Sendable {
     /// Account id (`sub`) sent as `customerId` on gated calls.
     public var userId: String? { credentials.userId }
 
-    /// Backend template. `credentials` is a placeholder; real sessions are swapped in
-    /// via `withCredentials(_:)`. The fallback `deviceId` is the persisted per-install id
-    /// (`SyaiKeychain.loadOrCreateInstallDeviceId`); a fresh random id per launch would evict sessions.
-    public static let syaiTemplate = SyaiBackend(
-        baseURL: URL(string: "https://api.syai.com")!,
-        pathPrefix: "cgm/security/app/server",
-        productModel: "X1",
-        credentials: .placeholder,
-        appName: "Syai Tag",
-        deviceId: SyaiKeychain.loadOrCreateInstallDeviceId()
-    )
+    /// Backend template for one regional tenant. Host, bundle id, versions and the forced
+    /// country come from `region`; credentials are a placeholder for `withCredentials(_:)`.
+    public static func template(for region: SyaiRegion) -> SyaiBackend {
+        SyaiBackend(
+            baseURL: region.baseURL,
+            pathPrefix: "cgm/security/app/server",
+            productModel: "X1",
+            credentials: .placeholder,
+            appName: "Syai Tag",
+            deviceId: installDeviceId,
+            packageName: region.packageName,
+            versionName: region.versionName,
+            versionCode: region.versionCode,
+            country: region.countryOverride,
+            region: region.countryOverride
+        )
+    }
+
+    /// Per-install device id, read once per process. A Keychain read per backend could mint
+    /// a new id while the device is locked and evict the server-side session.
+    private static let installDeviceId = SyaiKeychain.loadOrCreateInstallDeviceId()
+
+    /// The global tenant, used when no region is known.
+    public static let syaiTemplate = SyaiBackend.template(for: .global)
 
     public var isConfigured: Bool { credentials.isConfigured }
 
