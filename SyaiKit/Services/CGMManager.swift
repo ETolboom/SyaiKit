@@ -21,10 +21,24 @@ public final class SyaiCGMManager: CGMManager, @unchecked Sendable {
     public var pluginIdentifier: String { Self.pluginIdentifier }
     public func markAsDepedency(_: Bool) {}
 
-    public weak var cgmManagerDelegate: CGMManagerDelegate?
+    public weak var cgmManagerDelegate: CGMManagerDelegate? {
+        didSet {
+            if cgmManagerDelegate != nil { attachLogSink() }
+        }
+    }
+
     public var delegateQueue: DispatchQueue!
 
-    public internal(set) var state: CGMManagerState
+    public internal(set) var state: CGMManagerState {
+        didSet {
+            if state.mac != oldValue.mac { updateLogDeviceIdentifier() }
+        }
+    }
+
+    /// The device identifier on host log lines, kept apart from `state` so the
+    /// log sink, which runs on whatever thread logged, never reads it.
+    private var logDeviceIdentifier: String?
+    private let logDeviceIdentifierLock = NSLock()
     public var rawState: SyaiCGMManager.RawStateValue { state.rawValue }
 
     var monitor: SyaiSensorMonitor? {
@@ -237,6 +251,7 @@ public final class SyaiCGMManager: CGMManager, @unchecked Sendable {
         recentSamples = initialState.recentSamples
         account = SyaiKeychain.loadAccount()
         syncSensorHistoryFile()
+        updateLogDeviceIdentifier()
         if state.mac != nil {
             wireStackForRestoreIfNeeded()
             Task { @MainActor in self.scheduleReconnect() }
@@ -403,5 +418,41 @@ struct SyaiGlucoseDisplay: GlucoseDisplayable {
         sample.rateOfChangeMgDLPerMinute.map {
             LoopQuantity(unit: .milligramsPerDeciliterPerMinute, doubleValue: $0)
         }
+    }
+}
+
+// MARK: - Host logging
+
+extension SyaiCGMManager {
+    /// Sends every log line to the host's device log, which ends up in the
+    /// host's own log export. Lines logged before this (during onboarding)
+    /// are handed over first.
+    private func attachLogSink() {
+        SyaiLogSink.shared.attach(owner: self) { [weak self] category, level, message in
+            guard let self else { return }
+            self.cgmManagerDelegate?.deviceManager(
+                self,
+                logEventForDeviceIdentifier: self.currentLogDeviceIdentifier,
+                type: level == .error ? .error : .connection,
+                message: "[\(category)] \(message)",
+                completion: nil
+            )
+        }
+        logger.info("State snapshot:\n\(debugDescription)")
+    }
+
+    /// The redacted MAC, as everywhere else in the log: users attach the
+    /// export to public bug reports.
+    fileprivate func updateLogDeviceIdentifier() {
+        let identifier = state.mac.map { SyaiRedact.mac($0) }
+        logDeviceIdentifierLock.lock()
+        logDeviceIdentifier = identifier
+        logDeviceIdentifierLock.unlock()
+    }
+
+    private var currentLogDeviceIdentifier: String? {
+        logDeviceIdentifierLock.lock()
+        defer { logDeviceIdentifierLock.unlock() }
+        return logDeviceIdentifier
     }
 }

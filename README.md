@@ -31,9 +31,8 @@ Settings → Account → Data Sharing.
 
 In case an issue is not covered by the FAQ below please reach out on Trio Discord or open a GitHub issue.
 
-Please make sure to attach your logs when you file a report. You can find
-them by going to the Syai settings menu and pressing the "Share Syai logs"
-button.
+Please make sure to attach your logs when you file a report. SyaiKit writes
+its logs into Trio's own log, so share them the way you share Trio's logs.
 
 ## Frequently Asked Questions
 
