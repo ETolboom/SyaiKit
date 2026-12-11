@@ -159,7 +159,7 @@ final class SyaiBackfillChunkSizeTests: XCTestCase {
     /// An unknown version must not silently get V1.6's larger chunk: 9-byte
     /// records are the safe assumption for anything we can't identify.
     func testUnknownVersionIsNotGivenTheLargerChunk() {
-        let unknown = SyaiCGMManager.maxBackfillRequestCount(parseVersion: "V1.5")
+        let unknown = SyaiCGMManager.maxBackfillRequestCount(parseVersion: SyaiFrameParser.unknownParseVersion)
         XCTAssertLessThanOrEqual(
             Int(unknown) * 9, 176 - SyaiFrameCipher.headerWidth,
             "an unidentified sensor must still fit one packet at the larger record width"

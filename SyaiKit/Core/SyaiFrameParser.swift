@@ -8,9 +8,8 @@
 
 import Foundation
 
-/// Lifts a decrypted record into the raw channels `V0..V2`. Only V1.6 and V1.7 have
-/// hardware-verified byte-windows; every other version throws so a plausible-but-wrong
-/// glucose never reaches the loop.
+/// Lifts a decrypted record into the raw channels `V0..V2`. Only V1.6 and V1.7 are
+/// hardware-verified; V1.5 parses but stays gated by `isVerified`, and anything else throws.
 public enum SyaiFrameParser {
     public enum ParseError: Error, CustomStringConvertible {
         /// This parse version's byte-windows aren't hardware-verified,
@@ -29,12 +28,22 @@ public enum SyaiFrameParser {
         }
     }
 
-    /// V1.8 and V2.0 firmware parse as V1.7: the vendor's own version profiles
-    /// give both parse version V1.7 with 9-byte records.
+    /// Parse version for firmware with no known vendor profile. Nothing decodes it.
+    public static let unknownParseVersion = "unknown"
+
+    /// V1.8 and V2.0 parse as V1.7 per the vendor profiles. V1.5 is matched explicitly,
+    /// not used as the fallback, so verifying it can't unlock firmware we can't identify.
     public static func parseVersion(forDeviceVersion version: String) -> String {
         if version.contains("V1.7") || version.contains("V1.8.") || version.contains("V2.0.") { return "V1.7" }
         if version.contains("V1.6") { return "V1.6" }
-        return "V1.5"
+        if version.contains("V1.5.") { return "V1.5" }
+        return unknownParseVersion
+    }
+
+    /// Whether the firmware accepts a coefficient write at activation. The
+    /// vendor's V1.5 profile says no, and the official app skips the write there.
+    public static func acceptsCoefficientWrite(parseVersion: String) -> Bool {
+        parseVersion != "V1.5"
     }
 
     /// Whether readings from this parse version can be decoded at all.
@@ -137,6 +146,34 @@ public struct SyaiV16FrameParsing: SyaiFrameParsing {
         let temp = timeAndTemp >> 22
         return SyaiGlucoseDecoder.RawChannels(
             v0: Double(current), v1: Double(temp) / 10.0, v2: Double(runSec)
+        )
+    }
+}
+
+/// V1.5 record `[00 00] ‖ index(2 LE) ‖ d(8)`: current `LE16(d[4:6])`, runSec
+/// `d[1] << 16 | d[3] << 8 | d[2]` (mixed order, as the vendor parses it), temperature
+/// `Int16 LE(d[6:8]) / 100`; `d[0]` is voltage. Not yet verified on a live sensor.
+public struct SyaiV15FrameParsing: SyaiFrameParsing {
+    private let fallback: SyaiFrameParsing
+    public init(fallback: SyaiFrameParsing = SyaiUnverifiedFrameParsing()) {
+        self.fallback = fallback
+    }
+
+    public func rawChannels(
+        fromFramedRecord record: Data,
+        parseVersion: String
+    ) throws -> SyaiGlucoseDecoder.RawChannels {
+        guard parseVersion == "V1.5" else {
+            return try fallback.rawChannels(fromFramedRecord: record, parseVersion: parseVersion)
+        }
+        let d = record.dropFirst(4) // strip `[00 00] ‖ index(2 LE)`: the 8-byte record `d`
+        guard d.count >= 8 else { throw SyaiFrameParser.ParseError.shortRecord(record.count) }
+        let b = [UInt8](d.prefix(8))
+        let runSec = UInt32(b[1]) << 16 | UInt32(b[3]) << 8 | UInt32(b[2])
+        let current = UInt32(b[4]) | UInt32(b[5]) << 8
+        let temp = Int16(bitPattern: UInt16(b[6]) | UInt16(b[7]) << 8)
+        return SyaiGlucoseDecoder.RawChannels(
+            v0: Double(current), v1: Double(temp) / 100.0, v2: Double(runSec)
         )
     }
 }

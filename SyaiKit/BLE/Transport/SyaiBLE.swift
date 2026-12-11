@@ -20,7 +20,7 @@ public final class SyaiBLE: @unchecked Sendable {
     private let aes = AESECB()
 
     public init(
-        frameParsing: SyaiFrameParsing = SyaiV17FrameParsing(fallback: SyaiV16FrameParsing()),
+        frameParsing: SyaiFrameParsing = SyaiV17FrameParsing(fallback: SyaiV16FrameParsing(fallback: SyaiV15FrameParsing())),
         overrideMAC: String? = nil,
         discoveryScanTimeout: TimeInterval = 30,
         scanTimeout: TimeInterval = 20,
@@ -129,7 +129,11 @@ public final class SyaiBLE: @unchecked Sendable {
         var didActivate = false
         do {
             logger.info("activating sensor mac=\(SyaiRedact.mac(identity.mac)) fw=\"\(firmware.version)\"")
-            try await SyaiActivationSequence.run(transport: peripheral, activation: activation)
+            try await SyaiActivationSequence.run(
+                transport: peripheral,
+                activation: activation,
+                writesCoefficients: SyaiFrameParser.acceptsCoefficientWrite(parseVersion: firmware.parseVersion)
+            )
             didActivate = true
             logger.info("activated sensor mac=\(SyaiRedact.mac(identity.mac))")
         } catch let SyaiActivationSequence.ActivationError.alreadyActive(state) {

@@ -35,30 +35,31 @@ public enum SyaiActivationSequence {
         }
     }
 
-    /// Writes the server-built activation frames, in the official app's order:
-    /// coefficient → active duration → RTC(0) → activate cmd. The frames are
-    /// already encrypted for this connection and go out verbatim; only RTC is
-    /// built here (plaintext zero).
-    ///
-    /// Gated on the cmd characteristic: a sensor reading `>= 3` is already
-    /// activated and is never written to. All three frames are checked before
-    /// the first write so a partial answer can't leave the sensor half-written.
+    /// Writes the server's encrypted frames in the official app's order (coefficient, duration,
+    /// RTC(0), activate), never to a sensor whose cmd state is `>= 3`. `writesCoefficients` is
+    /// false for V1.5, which takes no coefficient write; all needed frames are checked up front.
     public static func run(
         transport: SyaiGATTTransport,
         activation: SyaiRemoteActivation,
+        writesCoefficients: Bool = true,
         rtcEpoch: UInt32 = 0
     ) async throws {
         let state = try await readCmdState(transport: transport)
         if state >= 3 {
             throw ActivationError.alreadyActive(state)
         }
-        guard let coefficientFrame = activation.coefficientFrame else { throw ActivationError.missingFrame("coefficient") }
+        let coefficientFrame = activation.coefficientFrame
+        if writesCoefficients, coefficientFrame == nil { throw ActivationError.missingFrame("coefficient") }
         guard let durationFrame = activation.durationFrame else { throw ActivationError.missingFrame("duration") }
         guard let activateFrame = activation.activateFrame else { throw ActivationError.missingFrame("activate") }
 
         logger.debug("activation: sensor is unactivated (cmd-state \(state)), starting write sequence")
 
-        try await write(.coefficient, coefficientFrame, to: SyaiGATT.ctlDevice, transport)
+        if writesCoefficients, let coefficientFrame {
+            try await write(.coefficient, coefficientFrame, to: SyaiGATT.ctlDevice, transport)
+        } else {
+            logger.debug("activation: firmware takes no coefficient write, skipping it")
+        }
         try await write(.duration, durationFrame, to: SyaiGATT.activeDuration, transport)
         try await write(.rtc, SyaiActivationFrame.rtcPayload(epochSeconds: rtcEpoch), to: SyaiGATT.currentTime, transport)
         try await write(.activate, activateFrame, to: SyaiGATT.cmd, transport)

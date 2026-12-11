@@ -89,6 +89,34 @@ final class SyaiActivationSequenceTests: XCTestCase {
         XCTAssertTrue(transport.writes.allSatisfy(\.withResponse))
     }
 
+    /// Firmware without coefficient support (V1.5) gets the other three writes,
+    /// in the same order, and doesn't need a coefficient frame from the server.
+    func testCoefficientWriteIsSkippedWhenFirmwareTakesNone() async throws {
+        let transport = RecordingTransport()
+        try await SyaiActivationSequence.run(
+            transport: transport, activation: activation(coefficient: nil), writesCoefficients: false
+        )
+        XCTAssertEqual(transport.writes.map(\.characteristic), [
+            SyaiGATT.activeDuration,
+            SyaiGATT.currentTime,
+            SyaiGATT.cmd
+        ])
+    }
+
+    /// A coefficient frame the server sent anyway is still not written.
+    func testCoefficientFrameIsIgnoredWhenFirmwareTakesNone() async throws {
+        let transport = RecordingTransport()
+        try await SyaiActivationSequence.run(transport: transport, activation: activation(), writesCoefficients: false)
+        XCTAssertFalse(transport.writes.contains { $0.characteristic == SyaiGATT.ctlDevice })
+        XCTAssertEqual(transport.writes.count, 3)
+    }
+
+    func testOnlyV15SkipsTheCoefficientWrite() {
+        XCTAssertFalse(SyaiFrameParser.acceptsCoefficientWrite(parseVersion: "V1.5"))
+        XCTAssertTrue(SyaiFrameParser.acceptsCoefficientWrite(parseVersion: "V1.6"))
+        XCTAssertTrue(SyaiFrameParser.acceptsCoefficientWrite(parseVersion: "V1.7"))
+    }
+
     /// The server's frames go out byte-for-byte, each to its own characteristic.
     func testServerFramesAreWrittenVerbatim() async throws {
         let transport = RecordingTransport()

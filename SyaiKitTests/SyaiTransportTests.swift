@@ -181,16 +181,22 @@ final class SyaiTransportTests: XCTestCase {
     func testParseVersionDispatch() {
         XCTAssertEqual(SyaiFrameParser.parseVersion(forDeviceVersion: "E2.0.1(V1.7.SH22537.1)"), "V1.7")
         XCTAssertEqual(SyaiFrameParser.parseVersion(forDeviceVersion: "x V1.6 y"), "V1.6")
-        XCTAssertEqual(SyaiFrameParser.parseVersion(forDeviceVersion: "unknown"), "V1.5")
+        XCTAssertEqual(SyaiFrameParser.parseVersion(forDeviceVersion: "unknown"), SyaiFrameParser.unknownParseVersion)
         XCTAssertEqual(SyaiFrameParser.parseVersion(forDeviceVersion: "E2.1.0(V1.8.SH30101.1)"), "V1.7")
         XCTAssertEqual(SyaiFrameParser.parseVersion(forDeviceVersion: "E3.0.0(V2.0.SH30101.1)"), "V1.7")
         XCTAssertEqual(SyaiFrameParser.parseVersion(forDeviceVersion: "E1.0.0(V1.5.SH20101.1)"), "V1.5")
+        // Older firmware is not silently treated as V1.5, unlike the vendor app's default.
+        XCTAssertEqual(
+            SyaiFrameParser.parseVersion(forDeviceVersion: "E1.0.0(V1.4.SH20101.1)"),
+            SyaiFrameParser.unknownParseVersion
+        )
     }
 
     func testOnlyDecodableVersionsAreVerified() {
         XCTAssertTrue(SyaiFrameParser.isVerified(parseVersion: "V1.7"))
         XCTAssertTrue(SyaiFrameParser.isVerified(parseVersion: "V1.6"))
         XCTAssertFalse(SyaiFrameParser.isVerified(parseVersion: "V1.5"))
+        XCTAssertFalse(SyaiFrameParser.isVerified(parseVersion: SyaiFrameParser.unknownParseVersion))
     }
 
     /// Firmware past V1.8/V2.0 has no known profile, so pairing must refuse it.
