@@ -54,7 +54,7 @@ public extension SyaiCGMManager {
         // The server's version string; an empty one is checked on first connect instead.
         let version = sensor.deviceInfo.deviceVersion
         if !version.isEmpty,
-           !SyaiFrameParser.isVerified(parseVersion: SyaiFrameParser.parseVersion(forDeviceVersion: version))
+           !SyaiFrameParser.isSupported(deviceVersion: version)
         {
             return .unsupportedFirmware(version)
         }

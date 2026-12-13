@@ -310,6 +310,16 @@ public final class SyaiSensorMonitor: @unchecked Sendable {
                 }
             }
             let output = try decoder.glucose(from: raw, calibration: cal)
+            let readonly = !SyaiV15Experimental.shouldForward(parseVersion: frame.parseVersion)
+            logger.info(
+                SyaiFrameParser.captureLine(for: frame)
+                    + " v0=\(Int(raw.v0)) v1=\(raw.v1) v2=\(Int(raw.v2))"
+                    + " base=\(Int(output.rawGlucoseMgDL)) adj=\(Int(output.adjustedGlucoseMgDL))"
+                    + (readonly ? " mode=readonly" : "")
+            )
+            // V1.5 forwards once the decode gate is on. The log line above
+            // still carries every field needed to replay the comparison.
+            guard !readonly else { return }
             let (trend, rate) = deriveTrend(frame: frame, valueMgDL: output.adjustedGlucoseMgDL, elapsedSeconds: raw.v2)
             let sample = GlucoseSample(
                 date: frame.receivedAt,
@@ -323,11 +333,6 @@ public final class SyaiSensorMonitor: @unchecked Sendable {
                 condition: output.condition,
                 hasBlockingIssue: fault,
                 source: frame.isHistorical ? .historicalBackfill : .realtime
-            )
-            logger.info(
-                SyaiFrameParser.captureLine(for: frame)
-                    + " v0=\(Int(raw.v0)) v1=\(raw.v1) v2=\(Int(raw.v2))"
-                    + " base=\(Int(output.rawGlucoseMgDL)) adj=\(Int(output.adjustedGlucoseMgDL))"
             )
             handler?(sample)
             // Telemetry mirror: built from the same frame+raw+output and

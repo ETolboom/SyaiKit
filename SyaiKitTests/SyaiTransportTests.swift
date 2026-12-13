@@ -150,6 +150,48 @@ final class SyaiTransportTests: XCTestCase {
         XCTAssertEqual(SyaiFrameCipher.recordLength(parseVersion: "V1.5"), 8)
     }
 
+    /// V1.5's 8-byte record is not the V1.6 layout: voltage is d[0], runtime
+    /// is mixed-endian at d[1..4], current is LE16 at d[4..6], temperature is
+    /// LE16 at d[6..8] / 100.
+    func testV15FrameLayout() throws {
+        let framed = Data([
+            0x00, 0x00, 0x05, 0x00, // [00 00] ‖ index 5 LE
+            0x1F, 0x00, 0x10, 0x0E, // voltage 31, runtime 3600
+            0x39, 0x30, 0xB2, 0x0C, // current 12345, temperature 32.50
+        ])
+        let raw = try SyaiV15FrameParsing().rawChannels(
+            fromFramedRecord: framed, parseVersion: "V1.5"
+        )
+        XCTAssertEqual(raw.v0, 12_345)
+        XCTAssertEqual(raw.v1, 32.5, accuracy: 1e-9)
+        XCTAssertEqual(raw.v2, 3_600)
+    }
+
+    /// V1.5's temperature window is signed: 0xFFFF is -0.01 °C, not 655.35.
+    func testV15TemperatureIsSigned() throws {
+        let framed = Data([
+            0x00, 0x00, 0x05, 0x00, // [00 00] ‖ index 5 LE
+            0x1F, 0x00, 0x10, 0x0E, // voltage 31, runtime 3600
+            0x39, 0x30, 0xFF, 0xFF, // current 12345, temperature -0.01
+        ])
+        let raw = try SyaiV15FrameParsing().rawChannels(
+            fromFramedRecord: framed, parseVersion: "V1.5"
+        )
+        XCTAssertEqual(raw.v1, -0.01, accuracy: 1e-9)
+    }
+
+    func testV15ShortRecordIsRejected() {
+        XCTAssertThrowsError(
+            try SyaiV15FrameParsing().rawChannels(
+                fromFramedRecord: Data(count: 11), parseVersion: "V1.5"
+            )
+        ) { error in
+            guard case SyaiFrameParser.ParseError.shortRecord(11) = error else {
+                return XCTFail("expected .shortRecord(11), got \(error)")
+            }
+        }
+    }
+
     func testSplitProducesFramedRecords() throws {
         // 8-byte header `00 00 00 00 ‖ baseIndex LE16 (=5) ‖ flags(2)`,
         // then two 9-byte records plus an all-zero padding slot, which is skipped.
@@ -185,19 +227,111 @@ final class SyaiTransportTests: XCTestCase {
         XCTAssertEqual(SyaiFrameParser.parseVersion(forDeviceVersion: "E2.1.0(V1.8.SH30101.1)"), "V1.7")
         XCTAssertEqual(SyaiFrameParser.parseVersion(forDeviceVersion: "E3.0.0(V2.0.SH30101.1)"), "V1.7")
         XCTAssertEqual(SyaiFrameParser.parseVersion(forDeviceVersion: "E1.0.0(V1.5.SH20101.1)"), "V1.5")
+        XCTAssertEqual(SyaiFrameParser.parseVersion(forDeviceVersion: "E1.0.0(V1.5.SH2446.1)"), "V1.5")
     }
 
-    func testOnlyDecodableVersionsAreVerified() {
+    func testKnownVersionsAreVerified() {
         XCTAssertTrue(SyaiFrameParser.isVerified(parseVersion: "V1.7"))
         XCTAssertTrue(SyaiFrameParser.isVerified(parseVersion: "V1.6"))
-        XCTAssertFalse(SyaiFrameParser.isVerified(parseVersion: "V1.5"))
+        XCTAssertTrue(SyaiFrameParser.isVerified(parseVersion: "V1.5"))
     }
 
-    /// Firmware past V1.8/V2.0 has no known profile, so pairing must refuse it.
-    func testNewerFirmwareIsNotVerified() {
+    /// V1.5 is verified against the official app and still obeys the decode gate.
+    func testV15IsSupportedAndVerified() {
+        XCTAssertTrue(SyaiFrameParser.isSupported(parseVersion: "V1.5"))
+        XCTAssertTrue(SyaiFrameParser.isSupported(parseVersion: "V1.6"))
+        XCTAssertTrue(SyaiFrameParser.isSupported(parseVersion: "V1.7"))
+        XCTAssertFalse(SyaiFrameParser.isSupported(parseVersion: "V1.9"))
+        XCTAssertTrue(SyaiFrameParser.isVerified(parseVersion: "V1.5"))
+    }
+
+    /// `parseVersion` falls back to V1.5 for unknown firmware, so support must
+    /// require the actual firmware string to say V1.5. Otherwise V1.9/V2.1
+    /// would silently pass the connection gate and be decoded with V1.5.
+    func testV15SupportRequiresExplicitV15Firmware() {
+        XCTAssertTrue(SyaiFrameParser.isSupported(deviceVersion: "E1.0.0(V1.5.SH2446.1)"))
+        XCTAssertTrue(SyaiFrameParser.isSupported(deviceVersion: "E1.0.0(V1.5.SH20101.1)"))
+        XCTAssertTrue(SyaiFrameParser.isSupported(deviceVersion: "x V1.6 y"))
+        XCTAssertTrue(SyaiFrameParser.isSupported(deviceVersion: "E2.0.1(V1.7.SH22537.1)"))
+        XCTAssertTrue(SyaiFrameParser.isSupported(deviceVersion: "E2.1.0(V1.8.SH30101.1)"))
+        XCTAssertTrue(SyaiFrameParser.isSupported(deviceVersion: "E3.0.0(V2.0.SH30101.1)"))
+        XCTAssertFalse(SyaiFrameParser.isSupported(deviceVersion: "unknown"))
+        XCTAssertFalse(SyaiFrameParser.isSupported(deviceVersion: "E2.2.0(V1.9.SH30101.1)"))
+        XCTAssertFalse(SyaiFrameParser.isSupported(deviceVersion: "E3.1.0(V2.1.SH30101.1)"))
+    }
+
+    /// V1.5 must be reachable through the production parser chain, and the
+    /// chain must still route the verified layouts correctly.
+    func testDefaultFrameParsingRoutesAllSupportedVersions() throws {
+        let v15 = Data([
+            0x00, 0x00, 0x05, 0x00,
+            0x1F, 0x00, 0x10, 0x0E,
+            0x39, 0x30, 0xB2, 0x0C,
+        ])
+        let v15Raw = try SyaiFrameParser.defaultFrameParsing.rawChannels(
+            fromFramedRecord: v15, parseVersion: "V1.5"
+        )
+        XCTAssertEqual(v15Raw.v0, 12_345)
+        XCTAssertEqual(v15Raw.v1, 32.5, accuracy: 1e-9)
+        XCTAssertEqual(v15Raw.v2, 3_600)
+
+        let timeAndTemp = UInt32(3_600) | (UInt32(328) << 22)
+        let v16 = Data([
+            0x00, 0x00, 0x05, 0x00,
+            0x39, 0x30, 0x00, 0x00,
+            UInt8(timeAndTemp & 0xFF),
+            UInt8((timeAndTemp >> 8) & 0xFF),
+            UInt8((timeAndTemp >> 16) & 0xFF),
+            UInt8((timeAndTemp >> 24) & 0xFF),
+        ])
+        let v16Raw = try SyaiFrameParser.defaultFrameParsing.rawChannels(
+            fromFramedRecord: v16, parseVersion: "V1.6"
+        )
+        XCTAssertEqual(v16Raw.v0, 12_345)
+        XCTAssertEqual(v16Raw.v1, 32.8, accuracy: 1e-9)
+        XCTAssertEqual(v16Raw.v2, 3_600)
+
+        let v17 = Data([
+            0x00, 0x00, 0x05, 0x00,
+            0x39, 0x30, 0x00, // current 12345
+            0x00, 0x40, 0x38, 0x00, // runtime 3600 << 2
+            0xD0, 0x0C, // temperature 32.80
+        ])
+        let v17Raw = try SyaiFrameParser.defaultFrameParsing.rawChannels(
+            fromFramedRecord: v17, parseVersion: "V1.7"
+        )
+        XCTAssertEqual(v17Raw.v0, 12_345)
+        XCTAssertEqual(v17Raw.v1, 32.8, accuracy: 1e-9)
+        XCTAssertEqual(v17Raw.v2, 3_600)
+    }
+
+    /// V1.5 forwards after the fresh-sensor comparison with the official
+    /// readings matched; V1.6/V1.7 continue to forward.
+    func testV15ForwardsAfterVerification() {
+        XCTAssertTrue(SyaiV15Experimental.shouldForward(parseVersion: "V1.5"))
+        XCTAssertTrue(SyaiV15Experimental.shouldForward(parseVersion: "V1.6"))
+        XCTAssertTrue(SyaiV15Experimental.shouldForward(parseVersion: "V1.7"))
+    }
+
+    /// The V1.5 fallback must never become a catch-all decoder for unknown
+    /// versions; only an explicit V1.5 parse version may use its layout.
+    func testDefaultChainRejectsUnknownParseVersion() {
+        XCTAssertThrowsError(
+            try SyaiFrameParser.defaultFrameParsing.rawChannels(
+                fromFramedRecord: Data(count: 13), parseVersion: "V1.9"
+            )
+        ) { error in
+            guard case SyaiFrameParser.ParseError.notVerified = error else {
+                return XCTFail("expected .notVerified, got \(error)")
+            }
+        }
+    }
+
+    /// Firmware past V1.8/V2.0 maps to the V1.5 fallback, so support must still
+    /// require the firmware string itself to name a known version.
+    func testNewerFirmwareIsNotSupported() {
         for version in ["E2.2.0(V1.9.SH30101.1)", "E3.1.0(V2.1.SH30101.1)", "E4.0.0(V3.0.SH30101.1)"] {
-            let parseVersion = SyaiFrameParser.parseVersion(forDeviceVersion: version)
-            XCTAssertFalse(SyaiFrameParser.isVerified(parseVersion: parseVersion), version)
+            XCTAssertFalse(SyaiFrameParser.isSupported(deviceVersion: version), version)
         }
     }
 
