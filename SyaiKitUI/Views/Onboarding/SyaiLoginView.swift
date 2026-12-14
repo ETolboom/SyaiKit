@@ -61,12 +61,9 @@ struct SyaiLoginView: View {
                         .pickerStyle(.menu)
                         .labelsHidden()
                     }
-                    Text(
-                        viewModel.region == .china
-                            ? "Email login only; not yet verified with a real account."
-                            : "Choose the region where your Syai account was created.",
-                        comment: "login region footer"
-                    )
+                    (viewModel.region == .china
+                        ? Text("Email login only; not yet verified with a real account.", comment: "login region footer")
+                        : Text("Choose the region where your Syai account was created.", comment: "login region footer"))
                     .font(.footnote)
                     .foregroundColor(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -82,14 +79,9 @@ struct SyaiLoginView: View {
                             Image(systemName: "key.fill").foregroundColor(.accentColor)
                         }
                     }
-                    Text(
-                        viewModel.keepLoggedIn
-                            ?
-                            "Your session stays signed in for months. Your password is kept in the iOS Keychain so Trio can sign you back in if the session expires."
-                            :
-                            "Your password is used only to sign in and is never stored. If the session expires you'll be asked to sign in again.",
-                        comment: "login password footer"
-                    )
+                    (viewModel.keepLoggedIn
+                        ? Text("Your session stays signed in for months. Your password is kept in the iOS Keychain so Trio can sign you back in if the session expires.", comment: "login password footer")
+                        : Text("Your password is used only to sign in and is never stored. If the session expires you'll be asked to sign in again.", comment: "login password footer"))
                     .font(.footnote)
                     .foregroundColor(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -99,7 +91,7 @@ struct SyaiLoginView: View {
 
                 if let error = viewModel.errorMessage {
                     Label {
-                        Text("Failed to login: \(error)")
+                        Text("Failed to login: \(error)", comment: "Login error message")
                     } icon: {
                         Image(systemName: "exclamationmark.triangle.fill")
                     }

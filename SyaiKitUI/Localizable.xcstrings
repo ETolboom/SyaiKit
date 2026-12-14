@@ -1,0 +1,3693 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ can't reach this sensor yet. It can only talk to one app at a time, so force-quit the official Syai app (swipe it away in the app switcher) to let %@ connect." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ can't reach this sensor yet. It can only talk to one app at a time, so force-quit the official Syai app (swipe it away in the app switcher) to let %@ connect."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikácia %@ sa zatiaľ nedokáže spojiť s týmto senzorom. Senzor môže naraz komunikovať len s jednou aplikáciou. Vynútene ukončite oficiálnu aplikáciu Syai (v prepínači aplikácií ju potiahnite nahor), aby sa aplikácia %@ mohla pripojiť."
+          }
+        }
+      },
+      "comment" : "official app connected message (1: appName)"
+    },
+    "%@/min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@/min"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@/min"
+          }
+        }
+      }
+    },
+    "%lld dBm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld dBm"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld dBm"
+          }
+        }
+      }
+    },
+    "Above display range (HI)" : {
+      "comment" : "sample detail: above range",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Above display range (HI)"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nad rozsahom zobrazenia (HI)"
+          }
+        }
+      }
+    },
+    "Account" : {
+      "comment" : "account link\naccount title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Účet"
+          }
+        }
+      }
+    },
+    "Account Logged Out" : {
+      "comment" : "account locked out title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account Logged Out"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odhlásenie z účtu"
+          }
+        }
+      }
+    },
+    "Activating sensor" : {
+      "comment" : "stage activating",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activating sensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktivuje sa senzor"
+          }
+        }
+      }
+    },
+    "Active" : {
+      "comment" : "active sensor fallback subtitle\nsession active",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktívna"
+          }
+        }
+      }
+    },
+    "Active since %@" : {
+      "comment" : "active since date",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active since %@"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktívny od %@"
+          }
+        }
+      }
+    },
+    "Allow camera access in Settings to scan the applicator, or search for sensors nearby instead." : {
+      "comment" : "camera denied alert message",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow camera access in Settings to scan the applicator, or search for sensors nearby instead."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ak chcete naskenovať aplikátor, povoľte v nastaveniach prístup ku kamere alebo vyhľadajte senzory v okolí."
+          }
+        }
+      }
+    },
+    "Also tells Syai when your sensor connects, disconnects, or reports a problem." : {
+      "comment" : "tier detail: standard",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also tells Syai when your sensor connects, disconnects, or reports a problem."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syai dostane aj informácie o tom, kedy sa senzor pripojí, odpojí alebo nahlási problém."
+          }
+        }
+      }
+    },
+    "Also uploads your glucose readings, exactly as the official app does. Allows your doctor/caregivers to keep following your treatment." : {
+      "comment" : "tier detail: full",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also uploads your glucose readings, exactly as the official app does. Allows your doctor/caregivers to keep following your treatment."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odosielajú sa aj namerané hodnoty glukózy, rovnako ako v oficiálnej aplikácii. Váš lekár alebo opatrovatelia tak môžu naďalej sledovať vašu liečbu."
+          }
+        }
+      }
+    },
+    "Apply the sensor and sign in to your Syai account. Then, you can activate the sensor and read from it directly in the app." : {
+      "comment" : "onboarding BYOA explanation",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply the sensor and sign in to your Syai account. Then, you can activate the sensor and read from it directly in the app."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nasaďte si senzor a prihláste sa do účtu Syai. Potom môžete senzor aktivovať a sledovať merania priamo v aplikácii."
+          }
+        }
+      }
+    },
+    "Applying the Monitor may cause bleeding. If bleeding occurs," : {
+      "comment" : "placement step 4 note 3",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applying the Monitor may cause bleeding. If bleeding occurs,"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pri nasadzovaní senzora môže dôjsť ku krvácaniu. V takom prípade postupujte takto:"
+          }
+        }
+      }
+    },
+    "Are you sure you want to stop using the Syai Ultra? Your Syai account stays signed in, and sensor history is kept." : {
+      "comment" : "delete message",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Are you sure you want to stop using the Syai Ultra? Your Syai account stays signed in, and sensor history is kept."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naozaj chcete prestať používať Syai Ultra? Prihlásenie do účtu Syai aj história senzorov zostanú zachované."
+          }
+        }
+      }
+    },
+    "At least 2.5 cm (1 inch) away from an insulin injection site." : {
+      "comment" : "placement step 1 note 4",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At least 2.5 cm (1 inch) away from an insulin injection site."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodržte vzdialenosť aspoň 2,5 cm (1 palec) od miesta vpichu inzulínu."
+          }
+        }
+      }
+    },
+    "Authenticating" : {
+      "comment" : "stage handshaking",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Authenticating"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overuje sa totožnosť"
+          }
+        }
+      }
+    },
+    "Avoid bony areas and irritated skin." : {
+      "comment" : "placement step 1 note 2",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avoid bony areas and irritated skin."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyhnite sa kostným výčnelkom a podráždenej pokožke."
+          }
+        }
+      }
+    },
+    "Back" : {
+      "comment" : "placement stepper back button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Späť"
+          }
+        }
+      }
+    },
+    "Batch" : {
+      "comment" : "batch",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Batch"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Šarža"
+          }
+        }
+      }
+    },
+    "Before removing the Applicator, keep holding the Applicator against your arm for a few seconds. This can help the adhesive stick to your skin." : {
+      "comment" : "placement step 4 note 2",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before removing the Applicator, keep holding the Applicator against your arm for a few seconds. This can help the adhesive stick to your skin."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pred odstránením držte aplikátor ešte niekoľko sekúnd pritlačený k ramenu. Náplasť tak lepšie priľne k pokožke."
+          }
+        }
+      }
+    },
+    "Before you begin" : {
+      "comment" : "onboarding header",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before you begin"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skôr než začnete"
+          }
+        }
+      }
+    },
+    "Below display range (LO)" : {
+      "comment" : "sample detail: below range",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Below display range (LO)"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pod rozsahom zobrazenia (LO)"
+          }
+        }
+      }
+    },
+    "Camera Access Is Off" : {
+      "comment" : "camera denied alert title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera Access Is Off"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prístup ku kamere je vypnutý"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "comment" : "cancel\ncancel applicator scan\ncancel camera alert",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zrušiť"
+          }
+        }
+      }
+    },
+    "Caution" : {
+      "comment" : "placement caution label",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caution"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upozornenie"
+          }
+        }
+      }
+    },
+    "Change Sensor" : {
+      "comment" : "back to sensor confirmation button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Sensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmeniť senzor"
+          }
+        }
+      }
+    },
+    "Checking sensor with Syai…" : {
+      "comment" : "verifying scanned applicator status",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking sensor with Syai…"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overuje sa senzor v systéme Syai…"
+          }
+        }
+      }
+    },
+    "Checking your account for a sensor…" : {
+      "comment" : "existing sensor: checking",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking your account for a sensor…"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hľadá sa senzor vo vašom účte…"
+          }
+        }
+      }
+    },
+    "Choose the back of your upper arm as the application site. Avoid areas with scars, moles, stretch marks, or lumps." : {
+      "comment" : "placement step 1 body",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the back of your upper arm as the application site. Avoid areas with scars, moles, stretch marks, or lumps."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senzor si nasaďte na zadnú stranu ramena. Vyhnite sa miestam s jazvami, znamienkami, striami alebo hrčkami."
+          }
+        }
+      }
+    },
+    "Choose the region where your Syai account was created." : {
+      "comment" : "login region footer",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the region where your Syai account was created."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyberte oblasť, v ktorej ste si vytvorili účet Syai."
+          }
+        }
+      }
+    },
+    "Clean the application site and wait for the skin to dry before proceeding." : {
+      "comment" : "placement step 2 body",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clean the application site and wait for the skin to dry before proceeding."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Očistite miesto nasadenia a pred pokračovaním počkajte, kým pokožka uschne."
+          }
+        }
+      }
+    },
+    "Clean the skin using soap and wait to dry before sanitizing the application site with alcohol pads. Allow the site to air-dry before proceeding." : {
+      "comment" : "placement step 2 note 1",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clean the skin using soap and wait to dry before sanitizing the application site with alcohol pads. Allow the site to air-dry before proceeding."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umyte pokožku mydlom a počkajte, kým uschne. Potom miesto nasadenia vydezinfikujte alkoholovými tampónmi. Pred pokračovaním ho nechajte voľne uschnúť."
+          }
+        }
+      }
+    },
+    "Close\nSyai App" : {
+      "comment" : "CGM status highlight: the official app still holds the sensor's connection",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close\nSyai App"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zavrite\nSyai"
+          }
+        }
+      }
+    },
+    "Close the Syai App" : {
+      "comment" : "official app connected title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close the Syai App"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zatvorte aplikáciu Syai"
+          }
+        }
+      }
+    },
+    "Close the Syai app first" : {
+      "comment" : "existing sensor: one connection title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close the Syai app first"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Najprv zatvorte aplikáciu Syai"
+          }
+        }
+      }
+    },
+    "Confirm" : {
+      "comment" : "confirm",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Potvrdiť"
+          }
+        }
+      }
+    },
+    "Confirming sensor shutdown…" : {
+      "comment" : "end sensor stage: confirming shutdown",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirming sensor shutdown…"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overuje sa vypnutie senzora…"
+          }
+        }
+      }
+    },
+    "Connecting" : {
+      "comment" : "stage connecting\nstatus connecting",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pripája sa"
+          }
+        }
+      }
+    },
+    "Connecting to sensor…" : {
+      "comment" : "connecting",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting to sensor…"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pripája sa k senzoru…"
+          }
+        }
+      }
+    },
+    "Consider shaving the area to ensure a snug fit." : {
+      "comment" : "placement step 1 note 6",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consider shaving the area to ensure a snug fit."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zvážte oholenie miesta, aby senzor dobre priľnul."
+          }
+        }
+      }
+    },
+    "Continue" : {
+      "comment" : "continue button\ntelemetry consent confirm button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokračovať"
+          }
+        }
+      }
+    },
+    "Could Not Confirm Shutdown" : {
+      "comment" : "force end sensor title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could Not Confirm Shutdown"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vypnutie sa nepodarilo potvrdiť"
+          }
+        }
+      }
+    },
+    "Could not end sensor" : {
+      "comment" : "end sensor error title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not end sensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Používanie senzora sa nepodarilo ukončiť"
+          }
+        }
+      }
+    },
+    "Data Sharing" : {
+      "comment" : "data sharing section\ntelemetry disclosure title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data Sharing"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zdieľanie údajov"
+          }
+        }
+      }
+    },
+    "Delete CGM" : {
+      "comment" : "delete",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete CGM"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odstrániť CGM"
+          }
+        }
+      }
+    },
+    "Discard the used Applicator following local guidelines for disposal of blood and bodily fluid contact parts." : {
+      "comment" : "placement step 5 note 1",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard the used Applicator following local guidelines for disposal of blood and bodily fluid contact parts."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použitý aplikátor zlikvidujte podľa miestnych predpisov pre likvidáciu predmetov, ktoré prišli do styku s krvou a telesnými tekutinami."
+          }
+        }
+      }
+    },
+    "Do NOT apply it if the expiry date has passed." : {
+      "comment" : "placement step 3 caution 4",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do NOT apply it if the expiry date has passed."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Po uplynutí dátumu exspirácie senzor NENASADZUJTE."
+          }
+        }
+      }
+    },
+    "Do NOT put the cover back on as it may damage the Monitor." : {
+      "comment" : "placement step 3 caution 2",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do NOT put the cover back on as it may damage the Monitor."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kryt NENASADZUJTE späť, mohli by ste poškodiť senzor."
+          }
+        }
+      }
+    },
+    "Do NOT touch inside the Applicator as it contains a needle." : {
+      "comment" : "placement step 3 caution 3",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do NOT touch inside the Applicator as it contains a needle."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NEDOTÝKAJTE sa vnútra aplikátora, nachádza sa v ňom ihla."
+          }
+        }
+      }
+    },
+    "Do NOT use if the Applicator is opened or damaged before use. The needle is sterile unless the Applicator has been opened or damaged." : {
+      "comment" : "placement step 3 caution 1",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do NOT use if the Applicator is opened or damaged before use. The needle is sterile unless the Applicator has been opened or damaged."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ak bol aplikátor pred použitím otvorený alebo poškodený, NEPOUŽÍVAJTE ho. Ihla je sterilná, pokiaľ aplikátor nebol otvorený alebo poškodený."
+          }
+        }
+      }
+    },
+    "Done" : {
+      "comment" : "done\nplacement stepper done button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hotovo"
+          }
+        }
+      }
+    },
+    "Email" : {
+      "comment" : "account email\nemail field placeholder",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Email"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-mail"
+          }
+        }
+      }
+    },
+    "Email login only; not yet verified with a real account." : {
+      "comment" : "login region footer",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Email login only; not yet verified with a real account."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prihlásenie iba e-mailom. Zatiaľ neoverené so skutočným účtom."
+          }
+        }
+      }
+    },
+    "End Anyway" : {
+      "comment" : "force end confirm",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End Anyway"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napriek tomu ukončiť"
+          }
+        }
+      }
+    },
+    "End Sensor" : {
+      "comment" : "end sensor\nend sensor title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End Sensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukončiť používanie senzora"
+          }
+        }
+      }
+    },
+    "Ends at" : {
+      "comment" : "ends",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ends at"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koniec"
+          }
+        }
+      }
+    },
+    "Establishing a connection to your sensor." : {
+      "comment" : "msg connecting",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Establishing a connection to your sensor."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nadväzuje sa spojenie so senzorom."
+          }
+        }
+      }
+    },
+    "Expired" : {
+      "comment" : "session expired",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expired"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Platnosť uplynula"
+          }
+        }
+      }
+    },
+    "Expires" : {
+      "comment" : "expiration date",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expires"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Platnosť do"
+          }
+        }
+      }
+    },
+    "Failed to login: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Failed to login: %@"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prihlásenie zlyhalo: %@"
+          }
+        }
+      },
+      "comment" : "Login error message"
+    },
+    "Falling quickly ⇊" : {
+      "comment" : "trend: falling quickly",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falling quickly ⇊"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rýchlo klesá ⇊"
+          }
+        }
+      }
+    },
+    "Falling ↘" : {
+      "comment" : "trend: falling",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falling ↘"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klesá ↘"
+          }
+        }
+      }
+    },
+    "Find your sensor" : {
+      "comment" : "pairing method header",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find your sensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyhľadajte senzor"
+          }
+        }
+      }
+    },
+    "Firmware" : {
+      "comment" : "firmware",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firmware"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firmvér"
+          }
+        }
+      }
+    },
+    "For optimal monitor performance, please select a site:" : {
+      "comment" : "placement step 1 note intro",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For optimal monitor performance, please select a site:"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na zabezpečenie optimálneho fungovania senzora vyberte miesto podľa týchto pokynov:"
+          }
+        }
+      }
+    },
+    "Forwarding to Trio" : {
+      "comment" : "sample detail section: forwarding",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forwarding to Trio"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odovzdávanie do aplikácie Trio"
+          }
+        }
+      }
+    },
+    "Found sensor" : {
+      "comment" : "discovered sensor label",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Found sensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nájdený senzor"
+          }
+        }
+      }
+    },
+    "Found sensor %@" : {
+      "comment" : "stage sensor found",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Found sensor %@"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Našiel sa senzor %@"
+          }
+        }
+      }
+    },
+    "Full" : {
+      "comment" : "tier: full",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Úplné"
+          }
+        }
+      }
+    },
+    "Generally stays flat during your normal daily activities, avoiding any bending or folding." : {
+      "comment" : "placement step 1 note 3",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generally stays flat during your normal daily activities, avoiding any bending or folding."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pri bežných denných činnostiach by pokožka mala zostať rovná, bez ohybov a záhybov."
+          }
+        }
+      }
+    },
+    "Gently press the tape around the edge of the Monitor to attach it firmly to the skin." : {
+      "comment" : "placement step 5 body",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gently press the tape around the edge of the Monitor to attach it firmly to the skin."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jemne pritlačte náplasť po obvode senzora, aby pevne priľnula k pokožke."
+          }
+        }
+      }
+    },
+    "Historical backfill" : {
+      "comment" : "sample source: historical backfill",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historical backfill"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spätne doplnené údaje"
+          }
+        }
+      }
+    },
+    "Hold the Applicator flat against your arm and make sure the bottom edge is fully adhered to the skin, or application failure may occur." : {
+      "comment" : "placement step 4 note 1",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold the Applicator flat against your arm and make sure the bottom edge is fully adhered to the skin, or application failure may occur."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Držte aplikátor rovno na ramene. Celý spodný okraj musí priliehať k pokožke, inak sa nasadenie nemusí podariť."
+          }
+        }
+      }
+    },
+    "If necessary, use a cotton swab to press on the small opening on the Monitor or apply ice packs to help stop the bleeding." : {
+      "comment" : "placement step 4 note 3b",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If necessary, use a cotton swab to press on the small opening on the Monitor or apply ice packs to help stop the bleeding."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V prípade potreby pritlačte vatový tampón na malý otvor na senzore alebo priložte ľadový obklad, aby ste zastavili krvácanie."
+          }
+        }
+      }
+    },
+    "Is this your sensor?" : {
+      "comment" : "confirm candidate header",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Is this your sensor?"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je toto váš senzor?"
+          }
+        }
+      }
+    },
+    "Issue" : {
+      "comment" : "sample detail: quality issue",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Issue"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problém"
+          }
+        }
+      }
+    },
+    "Keep me logged in" : {
+      "comment" : "keep logged in toggle",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep me logged in"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zostať prihlásený"
+          }
+        }
+      }
+    },
+    "Keep your phone near the sensor. This can take up to a minute." : {
+      "comment" : "pairing body",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep your phone near the sensor. This can take up to a minute."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Držte telefón v blízkosti senzora. Môže to trvať až minútu."
+          }
+        }
+      }
+    },
+    "Loading calibration" : {
+      "comment" : "stage calibration",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading calibration"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Načítava sa kalibrácia"
+          }
+        }
+      }
+    },
+    "Log In" : {
+      "comment" : "log in button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log In"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prihlásiť sa"
+          }
+        }
+      }
+    },
+    "Log Out" : {
+      "comment" : "log out\nlog out confirm\nlog out title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log Out"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odhlásiť sa"
+          }
+        }
+      }
+    },
+    "Logged in elsewhere. Telemetry is paused until you sign in again." : {
+      "comment" : "account locked out elsewhere message",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logged in elsewhere. Telemetry is paused until you sign in again."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prihlásili ste sa inde. Telemetria je pozastavená, kým sa znova neprihlásite."
+          }
+        }
+      }
+    },
+    "Login" : {
+      "comment" : "login link",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Login"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prihlásenie"
+          }
+        }
+      }
+    },
+    "MAC" : {
+      "comment" : "mac address\nsensor mac",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MAC"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MAC"
+          }
+        }
+      }
+    },
+    "Manage" : {
+      "comment" : "manage",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spravovať"
+          }
+        }
+      }
+    },
+    "Minimal" : {
+      "comment" : "tier: minimal",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minimal"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minimálne"
+          }
+        }
+      }
+    },
+    "Model" : {
+      "comment" : "model\nsensor model",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Model"
+          }
+        }
+      }
+    },
+    "My sensor isn't listed" : {
+      "comment" : "show all sensors fallback button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My sensor isn't listed"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Môj senzor nie je v zozname"
+          }
+        }
+      }
+    },
+    "Next" : {
+      "comment" : "placement stepper next button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ďalej"
+          }
+        }
+      }
+    },
+    "No" : {
+      "comment" : "sample detail: not sent to Trio",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie"
+          }
+        }
+      }
+    },
+    "No Sensor" : {
+      "comment" : "status no sensor",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Sensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bez senzora"
+          }
+        }
+      }
+    },
+    "No readings yet." : {
+      "comment" : "empty recent readings",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No readings yet."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zatiaľ žiadne merania."
+          }
+        }
+      }
+    },
+    "No sensor paired." : {
+      "comment" : "no sensor",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No sensor paired."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie je spárovaný žiadny senzor."
+          }
+        }
+      }
+    },
+    "No sensors have been paired yet." : {
+      "comment" : "empty sensor history",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No sensors have been paired yet."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zatiaľ nebol spárovaný žiadny senzor."
+          }
+        }
+      }
+    },
+    "No sensors heard. The sensor advertises in bursts. Try scanning again." : {
+      "comment" : "no candidates text",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No sensors heard. The sensor advertises in bursts. Try scanning again."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nezachytil sa žiadny senzor. Senzor vysiela v krátkych intervaloch. Skúste ho vyhľadať znova."
+          }
+        }
+      }
+    },
+    "Not Activated" : {
+      "comment" : "status sensor not activated",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Activated"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neaktivovaný"
+          }
+        }
+      }
+    },
+    "Note" : {
+      "comment" : "placement note label",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poznámka"
+          }
+        }
+      }
+    },
+    "OK" : {
+      "comment" : "ok",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
+    "Only what pairing a sensor requires." : {
+      "comment" : "tier detail: minimal",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only what pairing a sensor requires."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iba údaje potrebné na spárovanie senzora."
+          }
+        }
+      }
+    },
+    "Open Settings" : {
+      "comment" : "open iOS settings button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otvoriť nastavenia"
+          }
+        }
+      }
+    },
+    "Pair" : {
+      "comment" : "pair button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pair"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spárovať"
+          }
+        }
+      }
+    },
+    "Pair New Sensor" : {
+      "comment" : "pair new sensor",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pair New Sensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spárovať nový senzor"
+          }
+        }
+      }
+    },
+    "Pair a New Sensor" : {
+      "comment" : "pair new sensor button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pair a New Sensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spárovať nový senzor"
+          }
+        }
+      }
+    },
+    "Pair a New Sensor Instead" : {
+      "comment" : "skip bound sensor button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pair a New Sensor Instead"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Radšej spárovať nový senzor"
+          }
+        }
+      }
+    },
+    "Pair a new sensor to start receiving readings." : {
+      "comment" : "msg no sensor",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pair a new sensor to start receiving readings."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ak chcete prijímať merania, spárujte nový senzor."
+          }
+        }
+      }
+    },
+    "Pairing with sensor" : {
+      "comment" : "pairing title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pairing with sensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Párovanie so senzorom"
+          }
+        }
+      }
+    },
+    "Password" : {
+      "comment" : "password field placeholder",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heslo"
+          }
+        }
+      }
+    },
+    "Path" : {
+      "comment" : "sample detail: source path",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Path"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cesta"
+          }
+        }
+      }
+    },
+    "Place the Applicator over your arm, press the launch button on the top, and gently pull away the Applicator. The Monitor should now be attached to the skin." : {
+      "comment" : "placement step 4 body",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Place the Applicator over your arm, press the launch button on the top, and gently pull away the Applicator. The Monitor should now be attached to the skin."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Priložte aplikátor na rameno, stlačte tlačidlo na hornej strane a opatrne aplikátor odtiahnite. Senzor by mal zostať pripevnený k pokožke."
+          }
+        }
+      }
+    },
+    "Placement Guide" : {
+      "comment" : "placement guide\nplacement guide button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Placement Guide"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Návod na nasadenie"
+          }
+        }
+      }
+    },
+    "Please be patient" : {
+      "comment" : "pairing header",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please be patient"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chvíľu počkajte"
+          }
+        }
+      }
+    },
+    "Previously used, can't be re-paired" : {
+      "comment" : "retired sensor badge",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previously used, can't be re-paired"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Už bol použitý, nemožno ho znova spárovať"
+          }
+        }
+      }
+    },
+    "Production Date" : {
+      "comment" : "production date",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Production Date"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dátum výroby"
+          }
+        }
+      }
+    },
+    "Quality" : {
+      "comment" : "sample detail section: quality",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quality"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kvalita"
+          }
+        }
+      }
+    },
+    "Range" : {
+      "comment" : "sample detail: range condition",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Range"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozsah"
+          }
+        }
+      }
+    },
+    "Rate of change" : {
+      "comment" : "sample detail: rate of change",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rate of change"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rýchlosť zmeny"
+          }
+        }
+      }
+    },
+    "Raw base" : {
+      "comment" : "sample detail: raw base before range clamp",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raw base"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nespracovaná základná hodnota"
+          }
+        }
+      }
+    },
+    "Reading" : {
+      "comment" : "sample detail section: reading",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meranie"
+          }
+        }
+      }
+    },
+    "Readings Unavailable" : {
+      "comment" : "status unavailable",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Readings Unavailable"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merania nie sú k dispozícii"
+          }
+        }
+      }
+    },
+    "Readings have been unavailable for a while. This could be compression or connection loss, and it usually resolves on its own. Replace the sensor only if it persists." : {
+      "comment" : "msg signal lost",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Readings have been unavailable for a while. This could be compression or connection loss, and it usually resolves on its own. Replace the sensor only if it persists."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merania už nejaký čas nie sú k dispozícii. Príčinou môže byť tlak na senzor alebo strata spojenia. Problém zvyčajne ustúpi sám. Senzor vymeňte iba vtedy, ak problém pretrváva."
+          }
+        }
+      }
+    },
+    "Realtime (live BLE)" : {
+      "comment" : "sample source: realtime",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Realtime (live BLE)"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V reálnom čase (BLE)"
+          }
+        }
+      }
+    },
+    "Reason" : {
+      "comment" : "sample detail: not-forwarded reason",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reason"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dôvod"
+          }
+        }
+      }
+    },
+    "Recent Readings" : {
+      "comment" : "recent readings screen title\nrecent readings section header",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent Readings"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posledné merania"
+          }
+        }
+      }
+    },
+    "Recommended" : {
+      "comment" : "recommended tier badge",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommended"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odporúčané"
+          }
+        }
+      }
+    },
+    "Region" : {
+      "comment" : "account region\nlogin region picker label",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Region"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oblasť"
+          }
+        }
+      }
+    },
+    "Registering sensor" : {
+      "comment" : "stage binding",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registering sensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registruje sa senzor"
+          }
+        }
+      }
+    },
+    "Releasing from your account…" : {
+      "comment" : "end sensor stage: releasing account",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Releasing from your account…"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odpája sa od vášho účtu…"
+          }
+        }
+      }
+    },
+    "Remove CGM" : {
+      "comment" : "delete title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove CGM"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odstrániť CGM"
+          }
+        }
+      }
+    },
+    "Remove the Monitor and apply a new one at a different site only if bleeding does not stop." : {
+      "comment" : "placement step 4 note 3c",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove the Monitor and apply a new one at a different site only if bleeding does not stop."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iba ak krvácanie neprestáva, odstráňte senzor a na iné miesto si nasaďte nový."
+          }
+        }
+      }
+    },
+    "Replace\nSensor" : {
+      "comment" : "CGM status highlight: sensor failed, replace it",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace\nSensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vymeňte\nsenzor"
+          }
+        }
+      }
+    },
+    "Retired %@" : {
+      "comment" : "retired date",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retired %@"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyradený %@"
+          }
+        }
+      }
+    },
+    "Rising quickly ⇈" : {
+      "comment" : "trend: rising quickly",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rising quickly ⇈"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rýchlo stúpa ⇈"
+          }
+        }
+      }
+    },
+    "Rising ↗" : {
+      "comment" : "trend: rising",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rising ↗"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stúpa ↗"
+          }
+        }
+      }
+    },
+    "Rotate to open the bottom cover of the Applicator." : {
+      "comment" : "placement step 3 body",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rotate to open the bottom cover of the Applicator."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otočením otvorte spodný kryt aplikátora."
+          }
+        }
+      }
+    },
+    "Sample detail" : {
+      "comment" : "sample detail screen title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sample detail"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podrobnosti merania"
+          }
+        }
+      }
+    },
+    "Scan Again" : {
+      "comment" : "rescan applicator button\nrescan button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan Again"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skenovať znova"
+          }
+        }
+      }
+    },
+    "Scan Applicator" : {
+      "comment" : "applicator scanner title\nscan applicator button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan Applicator"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naskenovať aplikátor"
+          }
+        }
+      }
+    },
+    "Scan Applicator Instead" : {
+      "comment" : "switch to applicator scan button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan Applicator Instead"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Radšej naskenovať aplikátor"
+          }
+        }
+      }
+    },
+    "Scan the QR code on the sensor applicator, or search for sensors nearby." : {
+      "comment" : "pairing method body",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan the QR code on the sensor applicator, or search for sensors nearby."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naskenujte QR kód na aplikátore senzora alebo vyhľadajte senzory v okolí."
+          }
+        }
+      }
+    },
+    "Scanned sensor" : {
+      "comment" : "scanned applicator header",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scanned sensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naskenovaný senzor"
+          }
+        }
+      }
+    },
+    "Search Nearby" : {
+      "comment" : "search nearby sensors button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search Nearby"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hľadať v okolí"
+          }
+        }
+      }
+    },
+    "Searching for nearby sensors…" : {
+      "comment" : "scanning status\nstage discovery",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching for nearby sensors…"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hľadajú sa senzory v okolí…"
+          }
+        }
+      }
+    },
+    "Searching for sensor" : {
+      "comment" : "stage searching",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching for sensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hľadá sa senzor"
+          }
+        }
+      }
+    },
+    "Select a different site from the one most recently used to prevent discomfort or skin irritation." : {
+      "comment" : "placement step 1 note 5",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select a different site from the one most recently used to prevent discomfort or skin irritation."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aby ste predišli nepríjemným pocitom alebo podráždeniu pokožky, vyberte iné miesto ako naposledy."
+          }
+        }
+      }
+    },
+    "Select your sensor" : {
+      "comment" : "candidate list header",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select your sensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyberte senzor"
+          }
+        }
+      }
+    },
+    "Sensor\nExpired" : {
+      "comment" : "CGM status highlight: sensor expired",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor\nExpired"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Platnosť senzora\nuplynula"
+          }
+        }
+      }
+    },
+    "Sensor\nNot Activated" : {
+      "comment" : "CGM status highlight: sensor reports itself not activated",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor\nNot Activated"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senzor nie je\naktivovaný"
+          }
+        }
+      }
+    },
+    "Sensor\nWarmup" : {
+      "comment" : "CGM status highlight: sensor warming up",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor\nWarmup"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zahrievanie\nsenzora"
+          }
+        }
+      }
+    },
+    "Sensor Expired" : {
+      "comment" : "status expired",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor Expired"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Platnosť senzora uplynula"
+          }
+        }
+      }
+    },
+    "Sensor History" : {
+      "comment" : "sensor history link\nsensor history title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor History"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "História senzorov"
+          }
+        }
+      }
+    },
+    "Sensor Malfunction" : {
+      "comment" : "status malfunction",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor Malfunction"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porucha senzora"
+          }
+        }
+      }
+    },
+    "Sensor OK" : {
+      "comment" : "status ok",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor OK"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senzor je v poriadku"
+          }
+        }
+      }
+    },
+    "Sensor expired!" : {
+      "comment" : "expired",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor expired!"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Platnosť senzora uplynula!"
+          }
+        }
+      }
+    },
+    "Sensor expires in:" : {
+      "comment" : "expires in",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor expires in:"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Platnosť senzora uplynie o:"
+          }
+        }
+      }
+    },
+    "Sensor information" : {
+      "comment" : "sensor info",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor information"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informácie o senzore"
+          }
+        }
+      }
+    },
+    "Sensor on your account" : {
+      "comment" : "existing sensor header",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor on your account"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senzor vo vašom účte"
+          }
+        }
+      }
+    },
+    "Sensor reported fault" : {
+      "comment" : "sample detail: sensor fault",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor reported fault"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senzor nahlásil poruchu"
+          }
+        }
+      }
+    },
+    "Sent" : {
+      "comment" : "sample detail: sent to Trio",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odoslané"
+          }
+        }
+      }
+    },
+    "Serial" : {
+      "comment" : "serial",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serial"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sériové číslo"
+          }
+        }
+      }
+    },
+    "Session" : {
+      "comment" : "session status",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relácia"
+          }
+        }
+      }
+    },
+    "Show all %d" : {
+      "comment" : "link to the full recent readings list",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show all %d"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobraziť všetky (%d)"
+          }
+        }
+      }
+    },
+    "Sign In" : {
+      "comment" : "account locked out sign in",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign In"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prihlásiť sa"
+          }
+        }
+      }
+    },
+    "Sign In Again" : {
+      "comment" : "sign in again to clear the account lockout",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign In Again"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znova sa prihlásiť"
+          }
+        }
+      }
+    },
+    "Sign in" : {
+      "comment" : "login title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prihlásenie"
+          }
+        }
+      }
+    },
+    "Sign in to Syai" : {
+      "comment" : "login header",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to Syai"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prihlásenie do účtu Syai"
+          }
+        }
+      }
+    },
+    "Signal\nLoss" : {
+      "comment" : "CGM status highlight: signal loss",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signal\nLoss"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strata\nsignálu"
+          }
+        }
+      }
+    },
+    "Signal Lost" : {
+      "comment" : "status signal lost",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signal Lost"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strata signálu"
+          }
+        }
+      }
+    },
+    "Signed in until" : {
+      "comment" : "session expiry label",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signed in until"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prihlásenie platí do"
+          }
+        }
+      }
+    },
+    "Source" : {
+      "comment" : "sample detail section: source",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zdroj"
+          }
+        }
+      }
+    },
+    "Stable →" : {
+      "comment" : "trend: stable",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stable →"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stabilná →"
+          }
+        }
+      }
+    },
+    "Standard" : {
+      "comment" : "tier: standard",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Štandardné"
+          }
+        }
+      }
+    },
+    "Started at" : {
+      "comment" : "started",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Started at"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čas spustenia"
+          }
+        }
+      }
+    },
+    "Starting…" : {
+      "comment" : "pairing initial status",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starting…"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spúšťa sa…"
+          }
+        }
+      }
+    },
+    "Step 1" : {
+      "comment" : "placement step 1 label",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 1"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krok 1"
+          }
+        }
+      }
+    },
+    "Step 2" : {
+      "comment" : "placement step 2 label",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 2"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krok 2"
+          }
+        }
+      }
+    },
+    "Step 3" : {
+      "comment" : "placement step 3 label",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 3"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krok 3"
+          }
+        }
+      }
+    },
+    "Step 4" : {
+      "comment" : "placement step 4 label",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 4"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krok 4"
+          }
+        }
+      }
+    },
+    "Step 5" : {
+      "comment" : "placement step 5 label",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step 5"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krok 5"
+          }
+        }
+      }
+    },
+    "Syai Ultra" : {
+      "comment" : "settings screen title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syai Ultra"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syai Ultra"
+          }
+        }
+      }
+    },
+    "Tap a sensor to see its calibration and device details." : {
+      "comment" : "sensor history footer",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a sensor to see its calibration and device details."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klepnutím na senzor zobrazíte kalibráciu a podrobnosti o zariadení."
+          }
+        }
+      }
+    },
+    "The application site MUST be sufficiently clean and dry to make the Monitor adhere securely to the skin." : {
+      "comment" : "placement step 2 note intro",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The application site MUST be sufficiently clean and dry to make the Monitor adhere securely to the skin."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aby senzor pevne priľnul k pokožke, miesto nasadenia MUSÍ byť dostatočne čisté a suché."
+          }
+        }
+      }
+    },
+    "The sensor can only talk to one app at a time. Force-quit the official Syai app (swipe it away in the app switcher) before continuing, or %@ won't be able to connect." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sensor can only talk to one app at a time. Force-quit the official Syai app (swipe it away in the app switcher) before continuing, or %@ won't be able to connect."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senzor môže naraz komunikovať len s jednou aplikáciou. Pred pokračovaním vynútene ukončite oficiálnu aplikáciu Syai (v prepínači aplikácií ju potiahnite nahor), inak sa aplikácia %@ nebude môcť pripojiť."
+          }
+        }
+      },
+      "comment" : "existing sensor: one connection message (1: appName)"
+    },
+    "This could be due to compression or connection loss. Wait for it to resolve, or replace the sensor if it persists." : {
+      "comment" : "msg unavailable",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This could be due to compression or connection loss. Wait for it to resolve, or replace the sensor if it persists."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Príčinou môže byť tlak na senzor alebo strata spojenia. Počkajte, kým problém ustúpi. Ak pretrváva, vymeňte senzor."
+          }
+        }
+      }
+    },
+    "This shuts the sensor down and releases it from your Syai account. You cannot reverse this action or reuse the sensor. Remove it from your arm afterwards." : {
+      "comment" : "end sensor message",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This shuts the sensor down and releases it from your Syai account. You cannot reverse this action or reuse the sensor. Remove it from your arm afterwards."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senzor sa vypne a odpojí od vášho účtu Syai. Túto akciu nemožno vrátiť späť a senzor už nebude možné znova použiť. Potom si ho odstráňte z ramena."
+          }
+        }
+      }
+    },
+    "Time" : {
+      "comment" : "recent readings column header: time\nsample detail: time",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čas"
+          }
+        }
+      }
+    },
+    "Time (relative)" : {
+      "comment" : "sample detail: relative time",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time (relative)"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relatívny čas"
+          }
+        }
+      }
+    },
+    "Trend" : {
+      "comment" : "recent readings column header: trend\nsample detail: trend",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trend"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trend"
+          }
+        }
+      }
+    },
+    "Trio could not reach the sensor to confirm it powered down. It may still be transmitting nearby, or it may already be off the air for good. Ending the session now releases it from your account without that confirmation." : {
+      "comment" : "force end sensor message",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trio could not reach the sensor to confirm it powered down. It may still be transmitting nearby, or it may already be off the air for good. Ending the session now releases it from your account without that confirmation."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikácii Trio sa nepodarilo spojiť so senzorom a overiť jeho vypnutie. Senzor môže stále vysielať v okolí alebo už mohol natrvalo prestať vysielať. Ak teraz ukončíte reláciu, senzor sa odpojí od účtu bez potvrdenia vypnutia."
+          }
+        }
+      }
+    },
+    "Try Again" : {
+      "comment" : "retry button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try Again"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skúsiť znova"
+          }
+        }
+      }
+    },
+    "Use This Sensor" : {
+      "comment" : "adopt bound sensor button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use This Sensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použiť tento senzor"
+          }
+        }
+      }
+    },
+    "Value" : {
+      "comment" : "sample detail: glucose value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Value"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hodnota"
+          }
+        }
+      }
+    },
+    "Warming Up" : {
+      "comment" : "status warming up",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warming Up"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zahrievanie"
+          }
+        }
+      }
+    },
+    "Warming up:" : {
+      "comment" : "warming up",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warming up:"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zahrievanie:"
+          }
+        }
+      }
+    },
+    "Welcome!" : {
+      "comment" : "welcome",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welcome!"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vitajte!"
+          }
+        }
+      }
+    },
+    "What do you share with Syai?" : {
+      "comment" : "telemetry consent header",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What do you share with Syai?"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ktoré údaje chcete zdieľať so Syai?"
+          }
+        }
+      }
+    },
+    "Wipe away the blood with a cotton swab." : {
+      "comment" : "placement step 4 note 3a",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wipe away the blood with a cotton swab."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utrite krv vatovým tampónom."
+          }
+        }
+      }
+    },
+    "Without scars, moles, stretch marks, or lumps." : {
+      "comment" : "placement step 1 note 1",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without scars, moles, stretch marks, or lumps."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vyberte miesto bez jaziev, znamienok, strií a hrčiek."
+          }
+        }
+      }
+    },
+    "Yes" : {
+      "comment" : "sample detail: sent to Trio",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Áno"
+          }
+        }
+      }
+    },
+    "You can change this at any time in Account settings." : {
+      "comment" : "telemetry consent reversible point",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can change this at any time in Account settings."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Túto voľbu môžete kedykoľvek zmeniť v nastaveniach účtu."
+          }
+        }
+      }
+    },
+    "You'll need to sign in again to pair a new sensor or resume data sharing. Your current sensor keeps working." : {
+      "comment" : "log out message",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You'll need to sign in again to pair a new sensor or resume data sharing. Your current sensor keeps working."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ak chcete spárovať nový senzor alebo obnoviť zdieľanie údajov, budete sa musieť znova prihlásiť. Aktuálny senzor bude fungovať ďalej."
+          }
+        }
+      }
+    },
+    "Your Sensor" : {
+      "comment" : "existing sensor title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Sensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Váš senzor"
+          }
+        }
+      }
+    },
+    "Your Syai account has been forcibly logged out. Telemetry and glucose uploads are paused. Please ensure that you are not signed in elsewhere (e.g. the official Syai app)" : {
+      "comment" : "account locked out message",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Syai account has been forcibly logged out. Telemetry and glucose uploads are paused. Please ensure that you are not signed in elsewhere (e.g. the official Syai app)"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Došlo k vynútenému odhláseniu z účtu Syai. Telemetria a odosielanie hodnôt glukózy sú pozastavené. Skontrolujte, či nie ste prihlásení inde (napr. v oficiálnej aplikácii Syai)."
+          }
+        }
+      }
+    },
+    "Your password is used only to sign in and is never stored. If the session expires you'll be asked to sign in again." : {
+      "comment" : "login password footer",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your password is used only to sign in and is never stored. If the session expires you'll be asked to sign in again."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heslo sa použije iba na prihlásenie a nikdy sa neukladá. Po skončení platnosti relácie sa budete musieť znova prihlásiť."
+          }
+        }
+      }
+    },
+    "Your sensor has expired. Start a new one as soon as possible." : {
+      "comment" : "msg expired",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your sensor has expired. Start a new one as soon as possible."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Platnosť senzora uplynula. Čo najskôr spustite nový senzor."
+          }
+        }
+      }
+    },
+    "Your sensor is functioning normally." : {
+      "comment" : "msg ok",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your sensor is functioning normally."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senzor funguje správne."
+          }
+        }
+      }
+    },
+    "Your sensor is malfunctioning. Start a new one as soon as possible." : {
+      "comment" : "msg malfunction",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your sensor is malfunctioning. Start a new one as soon as possible."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senzor nefunguje správne. Čo najskôr spustite nový senzor."
+          }
+        }
+      }
+    },
+    "Your sensor is registered to your Syai account and released again when you end it whichever option you pick, because that is how a sensor is paired at all. An account with no readings may look unusual to Syai if you ever need warranty or support." : {
+      "comment" : "data sharing footer",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your sensor is registered to your Syai account and released again when you end it whichever option you pick, because that is how a sensor is paired at all. An account with no readings may look unusual to Syai if you ever need warranty or support."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bez ohľadu na vašu voľbu sa senzor pri párovaní zaregistruje vo vašom účte Syai a po ukončení používania sa z neho odpojí. Je to nevyhnutná súčasť párovania. Pri reklamácii alebo žiadosti o podporu môže účet bez meraní pôsobiť pre Syai nezvyčajne."
+          }
+        }
+      }
+    },
+    "Your sensor is registered to your Syai account when you pair it, and released when you end it, whichever you choose below. That is how pairing works and cannot be turned off. Everything beyond it is up to you." : {
+      "comment" : "telemetry consent explanation",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your sensor is registered to your Syai account when you pair it, and released when you end it, whichever you choose below. That is how pairing works and cannot be turned off. Everything beyond it is up to you."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bez ohľadu na vašu voľbu nižšie sa senzor pri párovaní zaregistruje vo vašom účte Syai a po ukončení používania sa z neho odpojí. Je to nevyhnutná súčasť párovania a nedá sa vypnúť. O zdieľaní ďalších údajov rozhodujete vy."
+          }
+        }
+      }
+    },
+    "Your sensor is warming up." : {
+      "comment" : "msg warming up",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your sensor is warming up."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senzor sa zahrieva."
+          }
+        }
+      }
+    },
+    "Your sensor reports itself as not activated. Check that your sensor is nearby, or re-pair if this continues." : {
+      "comment" : "msg sensor not activated",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your sensor reports itself as not activated. Check that your sensor is nearby, or re-pair if this continues."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senzor hlási, že nie je aktivovaný. Skontrolujte, či je nablízku. Ak problém pretrváva, znova ho spárujte."
+          }
+        }
+      }
+    },
+    "Your session stays signed in for months. Your password is kept in the iOS Keychain so Trio can sign you back in if the session expires." : {
+      "comment" : "login password footer",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your session stays signed in for months. Your password is kept in the iOS Keychain so Trio can sign you back in if the session expires."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prihlásenie zostane platné niekoľko mesiacov. Heslo sa uloží do kľúčenky iOS, aby vás aplikácia Trio mohla po skončení platnosti relácie znova prihlásiť."
+          }
+        }
+      }
+    },
+    "current" : {
+      "comment" : "current sensor pill",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "current"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aktuálny"
+          }
+        }
+      }
+    },
+    "days" : {
+      "comment" : "days",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "days"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "d"
+          }
+        }
+      }
+    },
+    "hrs" : {
+      "comment" : "hours",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hrs"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "h"
+          }
+        }
+      }
+    },
+    "min remaining" : {
+      "comment" : "min remaining",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "min remaining"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "min do konca"
+          }
+        }
+      }
+    },
+    "please check your connection and try again." : {
+      "comment" : "login error: unexpected failure",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "please check your connection and try again."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "skontrolujte pripojenie a skúste to znova."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
