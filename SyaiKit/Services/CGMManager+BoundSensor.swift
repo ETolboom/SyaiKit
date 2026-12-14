@@ -18,24 +18,24 @@ public extension SyaiCGMManager {
         public var description: String {
             switch self {
             case .notConfigured:
-                return LocalizedString("Log in to Syai first.", comment: "bound sensor: not logged in")
+                return String(localized: "Log in to Syai first.", comment: "bound sensor: not logged in")
             case .previouslyEnded:
                 return String(
-                    format: LocalizedString(
-                        "This sensor was already ended in %1$@ and can't be used again.",
+                    format: String(
+                        localized: "This sensor was already ended in %1$@ and can't be used again.",
                         comment: "bound sensor: retired (1: appName)"
                     ),
                     Bundle.main.syaiHostAppName
                 )
             case .pastWear:
-                return LocalizedString(
-                    "This sensor's wear period has ended.",
+                return String(
+                    localized: "This sensor's wear period has ended.",
                     comment: "bound sensor: expired"
                 )
             case let .unsupportedFirmware(version):
                 return String(
-                    format: LocalizedString(
-                        "This sensor's firmware (%1$@) isn't supported yet. Keep using it with the official Syai app.",
+                    format: String(
+                        localized: "This sensor's firmware (%1$@) isn't supported yet. Keep using it with the official Syai app.",
                         comment: "bound sensor: unsupported firmware (1: firmware version)"
                     ),
                     version

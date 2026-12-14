@@ -36,7 +36,7 @@ public struct SyaiServerDeviceBinder: Sendable {
         case notConfigured
         public var description: String {
             switch self {
-            case .notConfigured: return "Syai backend credentials not configured (log in first)."
+            case .notConfigured: return String(localized: "Syai backend credentials not configured (log in first).")
             }
         }
     }
