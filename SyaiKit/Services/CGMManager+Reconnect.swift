@@ -88,8 +88,8 @@ extension SyaiCGMManager {
         newState.sensorFault = fault.kind
         setState(newState)
         if sensorLifecycle == .expired {
-            updateStatusDetail(LocalizedString(
-                "Sensor expired, replace sensor",
+            updateStatusDetail(String(
+                localized: "Sensor expired, replace sensor",
                 comment: "Status: sensor wear window ended"
             ))
         } else {
@@ -236,14 +236,14 @@ extension SyaiCGMManager {
 
     static func statusText(for stage: SyaiPairingService.Stage) -> String {
         switch stage {
-        case .discoveringSensor: return LocalizedString("Searching for nearby sensors…", comment: "Stage: discovery")
-        case let .sensorFound(mac): return String(format: LocalizedString("Found sensor %@", comment: "Stage: sensor found"), mac)
-        case .bleSearching: return LocalizedString("Searching for sensor", comment: "Stage: BLE searching")
-        case .bleConnecting: return LocalizedString("Connecting", comment: "Stage: connecting")
-        case .handshaking: return LocalizedString("Authenticating", comment: "Stage: handshaking")
-        case .resolvingCalibration: return LocalizedString("Loading calibration", comment: "Stage: calibration")
-        case .binding: return LocalizedString("Registering sensor", comment: "Stage: binding")
-        case .activating: return LocalizedString("Activating sensor", comment: "Stage: activating")
+        case .discoveringSensor: return String(localized: "Searching for nearby sensors…", comment: "Stage: discovery")
+        case let .sensorFound(mac): return String(format: String(localized: "Found sensor %@", comment: "Stage: sensor found"), mac)
+        case .bleSearching: return String(localized: "Searching for sensor", comment: "Stage: BLE searching")
+        case .bleConnecting: return String(localized: "Connecting", comment: "Stage: connecting")
+        case .handshaking: return String(localized: "Authenticating", comment: "Stage: handshaking")
+        case .resolvingCalibration: return String(localized: "Loading calibration", comment: "Stage: calibration")
+        case .binding: return String(localized: "Registering sensor", comment: "Stage: binding")
+        case .activating: return String(localized: "Activating sensor", comment: "Stage: activating")
         }
     }
 }

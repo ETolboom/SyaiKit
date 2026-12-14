@@ -189,6 +189,8 @@ def target_cfg(name, tgt, debug):
     ]
     if tgt in ("SyaiKit", "SyaiKitUI"):
         lines += [
+            "\t\t\t\tLOCALIZATION_PREFERS_STRING_CATALOGS = YES;",
+            "\t\t\t\tSWIFT_EMIT_LOC_STRINGS = YES;",
             "\t\t\t\tDEFINES_MODULE = NO;",
             "\t\t\t\tDYLIB_COMPATIBILITY_VERSION = 1;",
             "\t\t\t\tDYLIB_CURRENT_VERSION = 1;",
@@ -291,7 +293,7 @@ add(project_uid, f'{project_uid} /* Project object */ = {{\n'
     f'\t\t\tisa = PBXProject;\n'
     f'\t\t\tattributes = {{\n\t\t\t\tBuildIndependentTargetsInParallel = 1;\n\t\t\t\tLastSwiftUpdateCheck = 2600;\n\t\t\t\tLastUpgradeCheck = 2600;\n\t\t\t}};\n'
     f'\t\t\tbuildConfigurationList = {proj_cfg_list} /* Build configuration list for PBXProject "SyaiKit" */;\n'
-    f'\t\t\tdevelopmentRegion = en;\n\t\t\thasScannedForEncodings = 0;\n\t\t\tknownRegions = (\n\t\t\t\ten,\n\t\t\t\tBase,\n\t\t\t);\n'
+    f'\t\t\tdevelopmentRegion = en;\n\t\t\thasScannedForEncodings = 0;\n\t\t\tknownRegions = (\n\t\t\t\ten,\n\t\t\t\tsk,\n\t\t\t\tBase,\n\t\t\t);\n'
     f'\t\t\tmainGroup = {main_group};\n'
     f'\t\t\tminimizedProjectReferenceProxies = 1;\n'
     f'\t\t\tpreferredProjectObjectVersion = 77;\n'

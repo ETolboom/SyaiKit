@@ -64,9 +64,9 @@ public enum SyaiRegion: String, Codable, CaseIterable, Sendable {
     /// Name shown in the region picker.
     public var displayName: String {
         switch self {
-        case .global: return LocalizedString("Global", comment: "Syai region: global tenant")
-        case .russia: return LocalizedString("Russia", comment: "Syai region: Russian tenant")
-        case .china: return LocalizedString("China", comment: "Syai region: Chinese tenant")
+        case .global: return String(localized: "Global", comment: "Syai region: global tenant")
+        case .russia: return String(localized: "Russia", comment: "Syai region: Russian tenant")
+        case .china: return String(localized: "China", comment: "Syai region: Chinese tenant")
         }
     }
 

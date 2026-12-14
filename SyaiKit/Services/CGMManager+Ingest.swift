@@ -158,8 +158,8 @@ extension SyaiCGMManager {
             return
         }
         if plausibilityGuard.attentionActive {
-            updateStatusDetail(LocalizedString(
-                "Sensor data looks wrong, readings paused — if this persists, replace the sensor",
+            updateStatusDetail(String(
+                localized: "Sensor data looks wrong, readings paused — if this persists, replace the sensor",
                 comment: "Status: implausible data streak"
             ))
             recordForwardingOutcome(
