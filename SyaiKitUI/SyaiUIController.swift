@@ -44,6 +44,8 @@ final class SyaiUIController: UINavigationController, CGMManagerOnboarding, Comp
     /// already lists is never re-onboarded, even right after "End Sensor"
     /// clears its MAC.
     private let isInitialSetup: Bool
+    /// Whether Trio has been handed this manager. An existing manager already has been.
+    private var isAddedToHost: Bool
     private var screenStack = [SyaiScreen]()
 
     init(
@@ -53,6 +55,7 @@ final class SyaiUIController: UINavigationController, CGMManagerOnboarding, Comp
         allowDebugFeatures: Bool
     ) {
         isInitialSetup = cgmManager == nil
+        isAddedToHost = cgmManager != nil
         self.cgmManager = cgmManager ?? SyaiCGMManager()
         self.colorPalette = colorPalette
         self.displayGlucosePreference = displayGlucosePreference
@@ -75,8 +78,7 @@ final class SyaiUIController: UINavigationController, CGMManagerOnboarding, Comp
             // onboarding screen, same as an existing manager would.
             let needsOnboarding = isInitialSetup && cgmManager.state.mac == nil
             if isInitialSetup, !needsOnboarding {
-                cgmManagerOnboardingDelegate?.cgmManagerOnboarding(didCreateCGMManager: cgmManager)
-                cgmManagerOnboardingDelegate?.cgmManagerOnboarding(didOnboardCGMManager: cgmManager)
+                addToHostIfNeeded()
             }
             var screens: [SyaiScreen] = [needsOnboarding ? .onboarding : .settings]
             // A returning user (paired sensor, account restored) whose flag predates
@@ -110,7 +112,10 @@ final class SyaiUIController: UINavigationController, CGMManagerOnboarding, Comp
         switch screen {
         case .onboarding:
             let view = SyaiOnboardingView(
-                onContinue: { [weak self] in self?.proceedToPairingOrLogin() },
+                onContinue: { [weak self] in
+                    self?.addToHostIfNeeded()
+                    self?.proceedToPairingOrLogin()
+                },
                 onShowPlacement: { [weak self] in self?.navigateTo(.placementGuide) }
             )
             return hostingController(rootView: view, title: String(localized: "Welcome!", comment: "welcome"))
@@ -187,16 +192,15 @@ final class SyaiUIController: UINavigationController, CGMManagerOnboarding, Comp
                     guard let self else { return }
                     // Leaves the account session alone - only an explicit Log Out
                     // clears it - so re-adding a CGM under the same account needs
-                    // no fresh sign-in. Uses delete(), not notifyDelegateOfDeletion:
-                    // the latter only fires cgmManagerWantsDeletion, and Trio's
+                    // no fresh sign-in. Uses delete(), not cgmManagerWantsDeletion:
+                    // the latter only notifies the host, and Trio's
                     // deleteGlucoseSource just drops the manager without tearing
                     // down the BLE link. delete() does both the teardown and the
                     // notification.
-                    self.cgmManager.delete {
-                        DispatchQueue.main.async { [weak self] in
-                            guard let self else { return }
-                            self.completionDelegate?.completionNotifyingDidComplete(self)
-                        }
+                    Task { @MainActor [weak self] in
+                        guard let self else { return }
+                        await self.cgmManager.delete()
+                        self.completionDelegate?.completionNotifyingDidComplete(self)
                     }
                 },
                 showSensorHistory: { [weak self] in self?.navigateTo(.sensorHistory) },
@@ -216,6 +220,7 @@ final class SyaiUIController: UINavigationController, CGMManagerOnboarding, Comp
             let account = cgmManager.account
             let view = SyaiAccountView(
                 email: account?.email ?? "",
+                region: account?.region ?? .global,
                 sessionValid: account?.hasValidSession ?? false,
                 refreshExpiry: account?.refreshTokenExpiry,
                 accountLockedOutElsewhere: cgmManager.state.accountLockedOutElsewhere,
@@ -283,9 +288,17 @@ final class SyaiUIController: UINavigationController, CGMManagerOnboarding, Comp
         setViewControllers(controllers, animated: true)
     }
 
-    private func finishOnboarding() {
+    /// Hands the manager to Trio as soon as setup starts, as G7SensorKit does, so login and
+    /// pairing land in Trio's log and an unfinished setup can be resumed from settings.
+    private func addToHostIfNeeded() {
+        guard !isAddedToHost else { return }
+        isAddedToHost = true
         cgmManagerOnboardingDelegate?.cgmManagerOnboarding(didCreateCGMManager: cgmManager)
         cgmManagerOnboardingDelegate?.cgmManagerOnboarding(didOnboardCGMManager: cgmManager)
+    }
+
+    private func finishOnboarding() {
+        addToHostIfNeeded()
         completionDelegate?.completionNotifyingDidComplete(self)
     }
 

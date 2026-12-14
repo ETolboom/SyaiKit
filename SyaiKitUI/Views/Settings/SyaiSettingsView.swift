@@ -102,13 +102,6 @@ struct SyaiSettingsView: View {
 
     @ViewBuilder private var managementSection: some View {
         Section {
-            Button(action: { viewModel.isSharePresented = true }) {
-                Text("Share Syai logs", comment: "share logs")
-            }
-            .sheet(isPresented: $viewModel.isSharePresented, onDismiss: {}, content: {
-                ActivityViewController(activityItems: viewModel.getLogs())
-            })
-
             if viewModel.hasSensor, !viewModel.showingEndSensorButton {
                 Button(action: { viewModel.activeAlert = .endSensorConfirm }) {
                     HStack {

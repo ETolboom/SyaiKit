@@ -36,7 +36,6 @@ enum SyaiSettingsAlert: Identifiable {
     @Published var sensorAgeDays: Double = 0
     @Published var sensorAgeHours: Double = 0
 
-    @Published var isSharePresented = false
     @Published var activeAlert: SyaiSettingsAlert?
 
     @Published var showingEndSensorButton = false
@@ -146,11 +145,6 @@ enum SyaiSettingsAlert: Identifiable {
         case .releasingAccount:
             return String(localized: "Releasing from your account…", comment: "end sensor stage: releasing account")
         }
-    }
-
-    func getLogs() -> [URL] {
-        logger.info(cgmManager.state.debugDescription)
-        return logger.getDebugLogs()
     }
 
     nonisolated func syaiCGMManager(_: SyaiCGMManager, didUpdate state: CGMManagerState, latestSample _: GlucoseSample?) {

@@ -8,8 +8,8 @@
 
 import Foundation
 
-/// Durable mirror of `SyaiSensorStore.records`, written to a plist file next
-/// to `SyaiLogger`'s log files (`Documents/syai/`). `CGMManagerState`'s own
+/// Durable mirror of `SyaiSensorStore.records`, written to a plist file in
+/// `Documents/syai/`. `CGMManagerState`'s own
 /// `rawState` is deleted wholesale by the host app when a CGM manager is
 /// removed, so sensor history would otherwise be lost every time a user
 /// swaps CGMs; this file survives that and is merged back in on the next
