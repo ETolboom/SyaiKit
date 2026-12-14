@@ -11,13 +11,13 @@ import Foundation
 
 public final class SyaiBLE: @unchecked Sendable {
     private let logger = SyaiLogger(category: "SensorKit")
+    private let aes = AESECB()
     private let central = SyaiBLECentral.shared
     private let frameParsing: SyaiFrameParsing
     private let overrideMAC: String?
     private let discoveryScanTimeout: TimeInterval
     private let scanTimeout: TimeInterval
     private let reconnectScanTimeout: TimeInterval
-    private let aes = AESECB()
 
     public init(
         frameParsing: SyaiFrameParsing = SyaiV17FrameParsing(fallback: SyaiV16FrameParsing()),
@@ -84,6 +84,7 @@ public final class SyaiBLE: @unchecked Sendable {
         /// False when the cmd gate found the sensor already activated and no
         /// activation frame was written.
         public let didActivate: Bool
+        var needsPreparation = false
     }
 
     /// Activates a factory sensor the way the official app now does: the
@@ -94,12 +95,26 @@ public final class SyaiBLE: @unchecked Sendable {
     /// streaming starts on a fresh, locally authenticated connection.
     public func activateRemotely(
         identity: SyaiSensorIdentity,
+        prepareOnly: Bool = false,
         authorize: @Sendable (_ authDev: Data, _ authFlag: Data) async throws -> SyaiRemoteActivation
     ) async throws -> RemoteActivationOutcome {
-        let peripheral = try await connect(mac: identity.mac, expectedPeripheralID: nil, scanTimeout: scanTimeout)
+        try await activateRemotely(identity: identity, prepareOnly: prepareOnly, resuming: nil, beforeStart: {}, authorize: authorize)
+    }
+
+    func activateRemotely(
+        identity: SyaiSensorIdentity, prepareOnly: Bool = false, resuming preparation: SyaiPendingBind?,
+        beforeStart: () async -> Void,
+        authorize: @Sendable (_ authDev: Data, _ authFlag: Data) async throws -> SyaiRemoteActivation
+    ) async throws -> RemoteActivationOutcome {
+        let peripheral = try await connect(mac: identity.mac, expectedPeripheralID: preparation?.preparationPeripheral, scanTimeout: scanTimeout)
         defer { peripheral.disconnect() }
 
         let firmware = await readFirmware(peripheral)
+        if let preparation {
+            guard peripheral.peripheralID == preparation.preparationPeripheral, firmware.version == preparation.deviceVersion else {
+                throw SyaiPairingService.Failure.underlying("The sensor or firmware changed during pairing.")
+            }
+        }
         try refuseUnverifiedFirmware(peripheral: peripheral, firmwareVersion: firmware.version, parseVersion: firmware.parseVersion)
 
         let authDev: Data
@@ -126,13 +141,28 @@ public final class SyaiBLE: @unchecked Sendable {
         }
         logger.debug("remote auth: server answer written")
 
+        if prepareOnly {
+            let state = try await SyaiActivationSequence.readCmdState(transport: peripheral)
+            guard state <= Self.healthyCmdState else { throw SyaiPairingService.Failure.underlying("This sensor has ended.") }
+            if state < Self.healthyCmdState {
+                guard SyaiExtendedActivation.firmwareMinor(firmware.version) != nil else {
+                    throw SyaiPairingService.Failure.underlying("Extended wear is unavailable for this firmware.")
+                }
+            }
+            return RemoteActivationOutcome(peripheralID: peripheral.peripheralID, firmwareVersion: firmware.version,
+                                           didActivate: false, needsPreparation: state < Self.healthyCmdState)
+        }
+
         var didActivate = false
         do {
             logger.info("activating sensor mac=\(SyaiRedact.mac(identity.mac)) fw=\"\(firmware.version)\"")
-            try await SyaiActivationSequence.run(transport: peripheral, activation: activation)
+            try await SyaiActivationSequence.run(transport: peripheral, activation: activation, beforeStart: beforeStart)
             didActivate = true
             logger.info("activated sensor mac=\(SyaiRedact.mac(identity.mac))")
         } catch let SyaiActivationSequence.ActivationError.alreadyActive(state) {
+            if preparation != nil, state > Self.healthyCmdState {
+                throw SyaiPairingService.Failure.underlying("This sensor has ended.")
+            }
             logger.info("sensor already activated (cmd-state \(state)); skipping writes mac=\(SyaiRedact.mac(identity.mac))")
         }
         return RemoteActivationOutcome(
@@ -140,6 +170,37 @@ public final class SyaiBLE: @unchecked Sendable {
             firmwareVersion: firmware.version,
             didActivate: didActivate
         )
+    }
+
+    func activateExtended(
+        _ pending: SyaiPendingBind,
+        materials: SyaiProvisioning,
+        beforeStart: (TimeInterval?) async -> Void
+    ) async throws -> TimeInterval? {
+        let activation = try SyaiExtendedActivation(firmware: pending.deviceVersion, info: materials.deviceInfo)
+        for (index, seconds) in activation.candidates.enumerated() {
+            if index > 0 { try await Task.sleep(nanoseconds: SyaiPairingService.activationRetryDelayNanos) }
+            try Task.checkCancellation()
+            let link = try await connectAndAuth(
+                mac: pending.mac, keyGroup: materials.keyGroup,
+                expectedPeripheralID: pending.preparationPeripheral, scanTimeout: scanTimeout
+            )
+            let sensor = link.peripheral
+            defer { sensor.disconnect() }
+            guard sensor.peripheralID == pending.preparationPeripheral, link.firmwareVersion == pending.deviceVersion else {
+                throw SyaiPairingService.Failure.underlying("The sensor or firmware changed during pairing.")
+            }
+            try await sensor.rediscoverForActivation()
+            do {
+                return try await activation.attempt(
+                    on: sensor, sessionKey: link.sessionKey, seconds: seconds,
+                    prepareFactorySettings: index == 0, beforeStart: beforeStart
+                )
+            } catch SyaiExtendedActivation.DurationRejected.bySensor {
+                logger.info("sensor refused wear duration \(seconds)s")
+            }
+        }
+        throw SyaiPairingService.Failure.underlying("The sensor refused the requested wear time.")
     }
 
     public func rawChannels(from frame: SyaiDecryptedFrame) throws -> SyaiGlucoseDecoder.RawChannels {
@@ -192,6 +253,7 @@ public final class SyaiBLE: @unchecked Sendable {
                 transport: peripheral, mac: mac, keyGroup: keyGroup
             )
         } catch {
+            peripheral.disconnect()
             throw SyaiPairingService.Failure.droppedAfterConnect(error.localizedDescription)
         }
 
