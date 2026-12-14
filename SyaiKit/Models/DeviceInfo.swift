@@ -20,7 +20,7 @@ public struct DeviceInfo: Equatable, Sendable, Identifiable, RawRepresentable {
     public let produceTime: Date
     public let expireTime: Date?
     public internal(set) var activeDuration: TimeInterval
-    public let preheatDuration: TimeInterval
+    public internal(set) var preheatDuration: TimeInterval
 
     var glucoseMethod: String?
 

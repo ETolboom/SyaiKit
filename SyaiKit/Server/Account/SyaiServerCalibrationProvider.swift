@@ -117,8 +117,15 @@ public struct SyaiServerCalibrationProvider: CalibrationProvider {
         return SyaiSensorValidation(
             mac: respMac,
             deviceVersion: body["deviceVersion"] as? String ?? "",
-            coefficients: coefficients
+            coefficients: coefficients,
+            preheatDuration: preheatDuration(from: body)
         )
+    }
+
+    private static func preheatDuration(from body: [String: Any]) -> TimeInterval? {
+        guard let ms = (body["preheatPeriodTime"] as? NSNumber)?.doubleValue,
+              ms.isFinite, ms >= 0 else { return nil }
+        return ms / 1000
     }
 
     /// Parse a `cgmAuth/verify` response: `{mac, auth, shaInfo, c, d, cf, kb}`,
@@ -183,7 +190,7 @@ public struct SyaiServerCalibrationProvider: CalibrationProvider {
         guard let activeExpireTimeMs = (body["activeExpireTime"] as? NSNumber)?.doubleValue else {
             throw ServerError.decode("no 'activeExpireTime'")
         }
-        guard let preheatPeriodTimeMs = (body["preheatPeriodTime"] as? NSNumber)?.doubleValue else {
+        guard let preheat = preheatDuration(from: body) else {
             throw ServerError.decode("no 'preheatPeriodTime'")
         }
 
@@ -199,7 +206,7 @@ public struct SyaiServerCalibrationProvider: CalibrationProvider {
             produceTime: produceTime,
             expireTime: nil,
             activeDuration: activeExpireTimeMs / 1000,
-            preheatDuration: preheatPeriodTimeMs / 1000
+            preheatDuration: preheat
         )
         deviceInfo.glucoseMethod = try glucoseMethod(for: coefficients, body: body, mac: respMac, secret: gsk)
         deviceInfo.readFactoryCalibration(body)

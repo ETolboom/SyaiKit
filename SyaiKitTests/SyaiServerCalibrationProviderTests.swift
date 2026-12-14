@@ -90,6 +90,7 @@ final class SyaiServerCalibrationProviderTests: XCTestCase {
         )
         XCTAssertEqual(validation.deviceVersion, "V1.7.SH22601.3")
         XCTAssertNil(validation.coefficients)
+        XCTAssertNil(validation.preheatDuration)
     }
 
     func testValidationKeepsCoefficientsWhenPresent() throws {
@@ -97,6 +98,62 @@ final class SyaiServerCalibrationProviderTests: XCTestCase {
             response(deviceBody()), mac: mac, glucoseSecretKey: gsk
         )
         XCTAssertEqual(validation.coefficients?[5], 0.5212)
+        XCTAssertEqual(validation.preheatDuration, 1800)
+    }
+
+    func testFreshStartKeepsValidationWarmupWhenBindReportsZero() throws {
+        var body = try deviceBody()
+        body["preheatPeriodTime"] = 2_700_000
+        let validation = try SyaiServerCalibrationProvider.parseValidation(
+            response(body), mac: mac, glucoseSecretKey: gsk
+        )
+        let pending = SyaiPendingBind(mac: mac, deviceVersion: validation.deviceVersion, activatedAt: Date(),
+                                      preheatDuration: validation.preheatDuration)
+        body["preheatPeriodTime"] = 0
+        var device = try SyaiServerCalibrationProvider.provisioning(
+            fromDeviceBody: body, mac: mac, glucoseSecretKey: gsk
+        ).deviceInfo
+        pending.applyWarmup(to: &device, logger: SyaiLogger(category: "Test"))
+        XCTAssertEqual(device.preheatDuration, 2700)
+    }
+
+    @MainActor func testExtendedWarmupSurvivesRetryAndShortSecondBind() async throws {
+        var pending = SyaiPendingBind(mac: mac, deviceVersion: "V1.7", activatedAt: Date(),
+                                      preparationPeripheral: UUID(), preheatDuration: 900)
+        var body = try deviceBody()
+        let preparation = try SyaiServerCalibrationProvider.provisioning(
+            fromDeviceBody: body, mac: mac, glucoseSecretKey: gsk
+        )
+        XCTAssertTrue(pending.keepLongerWarmup(preparation.deviceInfo.preheatDuration))
+        let saved = SyaiSensorStore(pendingBind: pending)
+        var resumed = try XCTUnwrap(SyaiSensorStore(rawValue: saved.rawValue)?.pendingBind)
+        XCTAssertEqual(resumed.preheatDuration, 1800)
+        XCTAssertFalse(resumed.keepLongerWarmup(0))
+
+        let manager = SyaiCGMManager()
+        for milliseconds in [0, 1800, 900_000] {
+            body["preheatPeriodTime"] = milliseconds
+            var device = try SyaiServerCalibrationProvider.provisioning(
+                fromDeviceBody: body, mac: mac, glucoseSecretKey: gsk
+            ).deviceInfo
+            resumed.applyWarmup(to: &device, logger: SyaiLogger(category: "Test"))
+            var state = CGMManagerState()
+            state.sensors.adopt(device, keyGroup: preparation.keyGroup, peripheralID: nil, activatedAt: resumed.activatedAt)
+            XCTAssertEqual(state.preheatDuration, 1800)
+            manager.state = state
+            for source in [GlucoseSample.Source.realtime, .historicalBackfill] {
+                manager.ingest(GlucoseSample(
+                    date: Date(), valueMgDL: 175, trend: .stable, rateOfChangeMgDLPerMinute: nil,
+                    sequence: 0, rawBaseMgDL: 175, elapsedSeconds: 62, source: source
+                ))
+            }
+            XCTAssertEqual(manager.state.latestElapsedSeconds, 62)
+            XCTAssertTrue(manager.state.recentSamples.isEmpty)
+            XCTAssertNil(manager.state.latestForwardedToLoopAt)
+            XCTAssertTrue(SyaiCGMManager.isWarmup(elapsedSeconds: 1800, preheatDuration: state.preheatDuration))
+            XCTAssertFalse(SyaiCGMManager.isWarmup(elapsedSeconds: 1802, preheatDuration: state.preheatDuration))
+            XCTAssertEqual(SyaiCGMManager.firstBackfillableSequence(preheatDuration: device.preheatDuration), 30)
+        }
     }
 
     func testValidationSurfacesBusinessCode() {

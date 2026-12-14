@@ -204,6 +204,8 @@ public final class SyaiPairingService {
                 throw Failure.underlying("Could not check this sensor with Syai: \(detail)")
             }
             expectedCoefficients = validation.coefficients
+            let warmup = validation.preheatDuration ?? 0
+            logger.info("Validation warmup: \(warmup)s")
 
             onStage(.bleSearching)
             onStage(.handshaking)
@@ -221,16 +223,16 @@ public final class SyaiPairingService {
                     if let transport = error as? SyaiEnvelopedClient.TransportError, transport.isAccountLoggedInElsewhere {
                         throw Failure.accountLoggedOutElsewhere
                     }
-                    if case SyaiActivationSequence.ActivationError.interrupted(at: .activate, _) = error {
+                    if case SyaiActivationSequence.ActivationError.interrupted(at: .activate, _) = error, activateAttemptedAt == nil {
                         // The activate command may have landed; the cmd gate on the next attempt tells.
-                        activateAttemptedAt = activateAttemptedAt ?? Date()
+                        let attempted = Date()
+                        activateAttemptedAt = attempted
+                        await onActivated?(SyaiPendingBind(
+                            mac: identity.mac, deviceVersion: validation.deviceVersion, activatedAt: attempted,
+                            preheatDuration: warmup
+                        ))
                     }
                     guard Self.isRetryableActivationFailure(error), attempt < Self.maxActivationAttempts else {
-                        if let activateAttemptedAt {
-                            await onActivated?(SyaiPendingBind(
-                                mac: identity.mac, deviceVersion: validation.deviceVersion, activatedAt: activateAttemptedAt
-                            ))
-                        }
                         if let failure = error as? Failure { throw failure }
                         throw Failure.underlying("Activation failed: \(error.localizedDescription)")
                     }
@@ -239,7 +241,8 @@ public final class SyaiPairingService {
                 }
             }
             guard let outcome else { throw Failure.underlying("Activation failed.") }
-            if !outcome.didActivate, !outcome.needsPreparation, activateAttemptedAt == nil {
+            let alreadyActive = !outcome.didActivate && !outcome.needsPreparation && activateAttemptedAt == nil
+            if alreadyActive {
                 logger.warning("sensor was already activated before this attempt; binding with the current time as its start")
             }
             activationPeripheralID = outcome.peripheralID
@@ -252,7 +255,8 @@ public final class SyaiPairingService {
             pending = SyaiPendingBind(mac: identity.mac,
                                       deviceVersion: outcome.needsPreparation ? outcome.firmwareVersion : deviceVersion,
                                       activatedAt: activatedAt,
-                                      preparationPeripheral: outcome.needsPreparation ? outcome.peripheralID : nil)
+                                      preparationPeripheral: outcome.needsPreparation ? outcome.peripheralID : nil,
+                                      preheatDuration: alreadyActive ? nil : warmup)
             await onActivated?(pending)
         }
 
@@ -268,15 +272,22 @@ public final class SyaiPairingService {
                 throw Failure.calibrationMismatch
             }
             expectedCoefficients = materials.deviceInfo.coefficients
+            let preparationWarmup = materials.deviceInfo.preheatDuration
+            logger.info("Preparation warmup: \(preparationWarmup)s")
+            if pending.keepLongerWarmup(preparationWarmup) {
+                await onActivated?(pending)
+            }
             let preparation = pending
             let duration = try await sensorKit.activateExtended(preparation, materials: materials) { seconds in
                 pending = SyaiPendingBind(mac: preparation.mac, deviceVersion: preparation.deviceVersion, activatedAt: Date(),
-                                          preparationPeripheral: peripheral, acceptedDuration: seconds)
+                                          preparationPeripheral: peripheral, acceptedDuration: seconds,
+                                          preheatDuration: preparation.preheatDuration)
                 await onActivated?(pending)
             }
             activationPeripheralID = peripheral
             pending = SyaiPendingBind(mac: identity.mac, deviceVersion: Self.deviceVersion(fromFirmware: pending.deviceVersion),
-                                      activatedAt: pending.activatedAt, acceptedDuration: duration ?? pending.acceptedDuration)
+                                      activatedAt: pending.activatedAt, acceptedDuration: duration ?? pending.acceptedDuration,
+                                      preheatDuration: pending.preheatDuration)
             await onActivated?(pending)
         }
 
@@ -285,12 +296,16 @@ public final class SyaiPairingService {
             pending, binder: binder, expectedCoefficients: expectedCoefficients
         )
 
+        var deviceInfo = provisioning.deviceInfo
+        pending.applyWarmup(to: &deviceInfo, logger: logger)
+        if pending.keepLongerWarmup(provisioning.deviceInfo.preheatDuration) {
+            await onActivated?(pending)
+        }
         let session = try await connect(
             identity: identity, keyGroup: provisioning.keyGroup,
             expectedPeripheralID: activationPeripheralID, onStage: onStage
         )
 
-        var deviceInfo = provisioning.deviceInfo
         if let duration = pending.acceptedDuration { deviceInfo.activeDuration = duration }
         pairSucceeded = true
         return makeOutcome(
@@ -335,11 +350,13 @@ public final class SyaiPairingService {
         try await activate {
             // Keep the checkpoint in case the start reply is lost.
             pending = SyaiPendingBind(mac: preparation.mac, deviceVersion: preparation.deviceVersion,
-                                      activatedAt: Date(), preparationPeripheral: preparation.preparationPeripheral)
+                                      activatedAt: Date(), preparationPeripheral: preparation.preparationPeripheral,
+                                      preheatDuration: preparation.preheatDuration)
             await onActivated?(pending)
         }
         let started = SyaiPendingBind(mac: pending.mac, deviceVersion: deviceVersion(fromFirmware: pending.deviceVersion),
-                                      activatedAt: pending.activatedAt, acceptedDuration: pending.acceptedDuration)
+                                      activatedAt: pending.activatedAt, acceptedDuration: pending.acceptedDuration,
+                                      preheatDuration: pending.preheatDuration)
         await onActivated?(started)
         return started
     }

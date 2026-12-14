@@ -87,7 +87,8 @@ final class SyaiActivationSequenceTests: XCTestCase {
         let sensor = RecordingTransport()
         let saved = Checkpoints()
         let original = SyaiPendingBind(mac: "TEST", deviceVersion: "V1.7", activatedAt: .distantPast,
-                                       preparationPeripheral: sensor.peripheralID, acceptedDuration: 2592000)
+                                       preparationPeripheral: sensor.peripheralID, acceptedDuration: 2592000,
+                                       preheatDuration: 1800)
         sensor.failWriteTo = SyaiGATT.activeDuration
         func resume(_ pending: SyaiPendingBind) async throws -> SyaiPendingBind {
             try await SyaiPairingService.resumeWithFactoryDuration(pending, onActivated: { await saved.append($0) }) { beforeStart in
@@ -111,11 +112,13 @@ final class SyaiActivationSequenceTests: XCTestCase {
         XCTAssertEqual(attempted.preparationPeripheral, sensor.peripheralID)
         XCTAssertGreaterThan(attempted.activatedAt, original.activatedAt)
         XCTAssertNil(attempted.acceptedDuration)
+        XCTAssertEqual(attempted.preheatDuration, 1800)
 
         sensor.failWriteTo = nil
         let started = try await resume(attempted)
         XCTAssertNil(started.preparationPeripheral)
         XCTAssertNil(started.acceptedDuration)
+        XCTAssertEqual(started.preheatDuration, 1800)
         XCTAssertEqual(sensor.writes.last?.data, activateFrame)
         XCTAssertEqual(sensor.writes.last { $0.characteristic == SyaiGATT.activeDuration }?.data, durationFrame)
     }

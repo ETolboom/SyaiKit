@@ -124,8 +124,10 @@ public extension SyaiCGMManager {
         var newState = state
         newState.resetSensorSession()
         plausibilityGuard = SyaiPlausibilityGuard()
+        var deviceInfo = sensor.deviceInfo
+        newState.sensors.pendingBind?.applyWarmup(to: &deviceInfo, logger: logger)
         newState.sensors.adopt(
-            sensor.deviceInfo, keyGroup: sensor.keyGroup,
+            deviceInfo, keyGroup: sensor.keyGroup,
             peripheralID: nil, activatedAt: sensor.activatedAt
         )
         setState(newState)

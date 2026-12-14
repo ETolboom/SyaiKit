@@ -282,10 +282,14 @@ public struct SyaiPendingBind: Equatable, Sendable, RawRepresentable {
 
     let preparationPeripheral: UUID?
     let acceptedDuration: TimeInterval?
+    // Nil for an existing sensor, zero for a new start with no warmup yet.
+    private(set) var preheatDuration: TimeInterval?
 
-    public init(mac: String, deviceVersion: String, activatedAt: Date, preparationPeripheral: UUID? = nil, acceptedDuration: TimeInterval? = nil) {
+    public init(mac: String, deviceVersion: String, activatedAt: Date, preparationPeripheral: UUID? = nil,
+                acceptedDuration: TimeInterval? = nil, preheatDuration: TimeInterval? = nil) {
         self.preparationPeripheral = preparationPeripheral
         self.acceptedDuration = acceptedDuration
+        self.preheatDuration = preheatDuration ?? (preparationPeripheral != nil || acceptedDuration != nil ? 0 : nil)
         self.mac = mac
         self.deviceVersion = deviceVersion
         self.activatedAt = activatedAt
@@ -297,17 +301,36 @@ public struct SyaiPendingBind: Equatable, Sendable, RawRepresentable {
         guard let mac = rawValue["mac"] as? String,
               let activatedAt = rawValue["activatedAt"] as? Date
         else { return nil }
-        self.mac = mac
-        preparationPeripheral = (rawValue["preparationPeripheral"] as? String).flatMap(UUID.init(uuidString:))
-        acceptedDuration = rawValue["acceptedDuration"] as? Double
-        deviceVersion = rawValue["deviceVersion"] as? String ?? ""
-        self.activatedAt = activatedAt
+        self.init(mac: mac, deviceVersion: rawValue["deviceVersion"] as? String ?? "", activatedAt: activatedAt,
+                  preparationPeripheral: (rawValue["preparationPeripheral"] as? String).flatMap(UUID.init(uuidString:)),
+                  acceptedDuration: rawValue["acceptedDuration"] as? Double,
+                  preheatDuration: rawValue["preheatDuration"] as? Double)
     }
 
     public var rawValue: RawValue {
         var raw: RawValue = ["mac": mac, "deviceVersion": deviceVersion, "activatedAt": activatedAt]
         raw["preparationPeripheral"] = preparationPeripheral?.uuidString
         raw["acceptedDuration"] = acceptedDuration
+        raw["preheatDuration"] = preheatDuration
         return raw
+    }
+
+    mutating func keepLongerWarmup(_ seconds: TimeInterval) -> Bool {
+        guard let preheatDuration, seconds.isFinite, seconds > preheatDuration else { return false }
+        self.preheatDuration = seconds
+        return true
+    }
+
+    func applyWarmup(to device: inout DeviceInfo, logger: SyaiLogger) {
+        guard let preheatDuration, mac.caseInsensitiveCompare(device.mac) == .orderedSame else { return }
+        let reported = device.preheatDuration
+        let longest = max(preheatDuration, reported)
+        // The first V1.7 reading arrives at 62 seconds.
+        let firstReading: TimeInterval = 62
+        let fallbackWarmup: TimeInterval = 30 * 60
+        device.preheatDuration = longest < firstReading ? fallbackWarmup : longest
+        if reported != device.preheatDuration {
+            logger.warning("Warmup before bind: \(preheatDuration)s, bind: \(reported)s, using \(device.preheatDuration)s")
+        }
     }
 }
