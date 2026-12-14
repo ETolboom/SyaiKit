@@ -52,6 +52,23 @@
         }
       }
     },
+    "Bluetooth is busy with another sensor operation. Try again in a moment." : {
+      "comment" : "Another Bluetooth operation is in progress.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bluetooth is busy with another sensor operation. Try again in a moment."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bluetooth práve komunikuje so senzorom. Skúste to znova o chvíľu."
+          }
+        }
+      }
+    },
     "China" : {
       "comment" : "Syai region: Chinese tenant",
       "localizations" : {
@@ -87,6 +104,7 @@
       }
     },
     "Could not confirm the sensor shut down." : {
+      "comment" : "End session. The sensor did not acknowledge the shutdown command.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -103,6 +121,7 @@
       }
     },
     "Couldn't decode the server's sensor record: %@." : {
+      "comment" : "Calibration lookup. %@ is the decoding error.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -119,6 +138,7 @@
       }
     },
     "Couldn't find the sensor over Bluetooth. Make sure it's active and nearby." : {
+      "comment" : "Pairing scan timed out before the selected sensor appeared.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -135,6 +155,7 @@
       }
     },
     "Couldn't read your bound sensor: %@." : {
+      "comment" : "Account lookup. %@ is the server response decoding error.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -236,6 +257,7 @@
       }
     },
     "Lost the connection, reconnecting…" : {
+      "comment" : "Connection status while automatically retrying Bluetooth.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -269,6 +291,7 @@
       }
     },
     "Missing glucoseSecretKey (needed to decipher coefficients). Log in again." : {
+      "comment" : "Calibration error. Keep the field name glucoseSecretKey unchanged.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -285,6 +308,7 @@
       }
     },
     "Missing glucoseSecretKey; log in again." : {
+      "comment" : "Account error. Keep the field name glucoseSecretKey unchanged.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -301,6 +325,7 @@
       }
     },
     "Missing the sensor key group. Please try again." : {
+      "comment" : "Pairing failed because the server omitted the sensor keys.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -317,6 +342,7 @@
       }
     },
     "No Syai account is logged in." : {
+      "comment" : "Account required before starting a sensor session.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -350,6 +376,7 @@
       }
     },
     "No sensor is paired." : {
+      "comment" : "End session requested without a paired sensor.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -570,6 +597,7 @@
       }
     },
     "Sensor is out of range or not advertising. Keep it nearby; %@ will keep trying." : {
+      "comment" : "Bluetooth retry message. %@ is the host app name.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -671,6 +699,7 @@
       }
     },
     "Sensor stack not configured (no sensor kit / calibration provider)." : {
+      "comment" : "Internal setup error before attaching a sensor.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -772,6 +801,7 @@
       }
     },
     "Syai backend credentials not configured (log in first)." : {
+      "comment" : "Server request attempted before sign-in.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -788,6 +818,7 @@
       }
     },
     "Syai didn't provide this sensor's calibration, so %@ can't use it. Pair a new sensor instead." : {
+      "comment" : "Account recovery failed. %@ is the host app name.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -804,6 +835,7 @@
       }
     },
     "Syai refused to end the session (%@)." : {
+      "comment" : "End session rejected. %@ is the server error code.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -820,6 +852,7 @@
       }
     },
     "Syai returned two different calibrations for this sensor, so %@ won't use it. Please report this with your logs." : {
+      "comment" : "Conflicting calibration records. %@ is the host app name.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -836,6 +869,7 @@
       }
     },
     "Syai server returned '%@' for this sensor." : {
+      "comment" : "Calibration request failed. %@ is the server error code.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -852,6 +886,7 @@
       }
     },
     "Syai server returned '%@' when looking up your sensor." : {
+      "comment" : "Account sensor lookup failed. %@ is the server error code.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -868,6 +903,7 @@
       }
     },
     "The sensor is activated, but Syai hasn't provided its calibration yet (%@). Try again; pairing will pick up where it left off." : {
+      "comment" : "Activation succeeded. %@ describes the pending calibration error.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -884,6 +920,7 @@
       }
     },
     "The server doesn't know this sensor's MAC. Check you scanned the right sensor." : {
+      "comment" : "Pairing error. MAC refers to the Bluetooth address.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -900,6 +937,7 @@
       }
     },
     "This device type isn't a supported Syai sensor." : {
+      "comment" : "Pairing failed because the scanned device model is unsupported.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -916,6 +954,7 @@
       }
     },
     "This sensor is past its shelf life and can't be activated." : {
+      "comment" : "Pairing failed because the unused sensor has expired.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -932,6 +971,7 @@
       }
     },
     "This sensor isn't bound to your account yet on the server side." : {
+      "comment" : "Pairing failed because the account has no link to this sensor.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -948,6 +988,7 @@
       }
     },
     "This sensor was already activated (by any account), so it can't be paired again. Use a fresh, never-activated sensor." : {
+      "comment" : "Pairing rejected because activation is a one-time operation.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -998,6 +1039,7 @@
       }
     },
     "This sensor's firmware (%@) isn't supported yet. It hasn't been activated, so it can still be used with the official Syai app." : {
+      "comment" : "Compatibility check before activation. %@ is the firmware version.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1014,6 +1056,7 @@
       }
     },
     "This sensor's session has ended (wear window elapsed or ended in the official app). It can't be paired. Use a fresh sensor." : {
+      "comment" : "Pairing rejected because the previous session is over.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1064,6 +1107,7 @@
       }
     },
     "Your Syai account was signed in on another device, which ended this session. Sign in again to continue." : {
+      "comment" : "Sign-in prompt after another device took over the account.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
