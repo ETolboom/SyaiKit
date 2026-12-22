@@ -35,7 +35,7 @@ public enum SyaiAlertCondition: String, CaseIterable, Sendable {
         let content = Alert.Content(
             title: title,
             body: body,
-            acknowledgeActionButtonLabel: LocalizedString("OK", comment: "Alert acknowledge button")
+            acknowledgeActionButtonLabel: String(localized: "OK", comment: "Alert acknowledge button")
         )
         return Alert(
             identifier: identifier(managerIdentifier: managerIdentifier),
@@ -48,11 +48,11 @@ public enum SyaiAlertCondition: String, CaseIterable, Sendable {
 
     private var title: String {
         switch self {
-        case .signalLost: return LocalizedString("Signal Loss", comment: "Alert title: signal loss")
-        case .expired: return LocalizedString("Sensor Expired", comment: "Alert title: sensor expired")
-        case .failed: return LocalizedString("Sensor Malfunction", comment: "Alert title: sensor malfunction")
-        case .unactivated: return LocalizedString(
-                "Sensor Not Activated",
+        case .signalLost: return String(localized: "Signal Loss", comment: "Alert title: signal loss")
+        case .expired: return String(localized: "Sensor Expired", comment: "Alert title: sensor expired")
+        case .failed: return String(localized: "Sensor Malfunction", comment: "Alert title: sensor malfunction")
+        case .unactivated: return String(
+                localized: "Sensor Not Activated",
                 comment: "Alert title: sensor reports itself not activated"
             )
         }
@@ -61,23 +61,23 @@ public enum SyaiAlertCondition: String, CaseIterable, Sendable {
     private var body: String {
         switch self {
         case .signalLost:
-            return LocalizedString(
-                "Signal lost. Check that your sensor is nearby and Bluetooth is on.",
+            return String(
+                localized: "Signal lost. Check that your sensor is nearby and Bluetooth is on.",
                 comment: "Alert body: signal loss"
             )
         case .expired:
-            return LocalizedString(
-                "Sensor expired. Replace your sensor now.",
+            return String(
+                localized: "Sensor expired. Replace your sensor now.",
                 comment: "Alert body: sensor expired"
             )
         case .failed:
-            return LocalizedString(
-                "Sensor malfunction. Replace your sensor now.",
+            return String(
+                localized: "Sensor malfunction. Replace your sensor now.",
                 comment: "Alert body: sensor malfunction"
             )
         case .unactivated:
-            return LocalizedString(
-                "Sensor reports as not activated. If this continues, remove and re-pair it.",
+            return String(
+                localized: "Sensor reports as not activated. If this continues, remove and re-pair it.",
                 comment: "Alert body: sensor reports itself not activated"
             )
         }

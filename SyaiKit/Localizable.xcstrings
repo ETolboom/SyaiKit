@@ -1,0 +1,1298 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Activating sensor" : {
+      "comment" : "Stage: activating",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activating sensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktivuje sa senzor"
+          }
+        }
+      }
+    },
+    "Active" : {
+      "comment" : "Syai lifecycle: active",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktívny"
+          }
+        }
+      }
+    },
+    "Authenticating" : {
+      "comment" : "Stage: handshaking",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Authenticating"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overuje sa totožnosť"
+          }
+        }
+      }
+    },
+    "Bluetooth is busy with another sensor operation. Try again in a moment." : {
+      "comment" : "Another Bluetooth operation is in progress.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bluetooth is busy with another sensor operation. Try again in a moment."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bluetooth práve komunikuje so senzorom. Skúste to znova o chvíľu."
+          }
+        }
+      }
+    },
+    "China" : {
+      "comment" : "Syai region: Chinese tenant",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "China"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čína"
+          }
+        }
+      }
+    },
+    "Connecting" : {
+      "comment" : "Stage: connecting",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pripája sa"
+          }
+        }
+      }
+    },
+    "Could not confirm the sensor shut down." : {
+      "comment" : "End session. The sensor did not acknowledge the shutdown command.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not confirm the sensor shut down."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vypnutie senzora sa nepodarilo potvrdiť."
+          }
+        }
+      }
+    },
+    "Couldn't decode the server's sensor record: %@." : {
+      "comment" : "Calibration lookup. %@ is the decoding error.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't decode the server's sensor record: %@."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nepodarilo sa dekódovať záznam senzora zo servera: %@."
+          }
+        }
+      }
+    },
+    "Couldn't find the sensor over Bluetooth. Make sure it's active and nearby." : {
+      "comment" : "Pairing scan timed out before the selected sensor appeared.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't find the sensor over Bluetooth. Make sure it's active and nearby."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senzor sa cez Bluetooth nepodarilo nájsť. Skontrolujte, či je aktívny a nablízku."
+          }
+        }
+      }
+    },
+    "Couldn't read your bound sensor: %@." : {
+      "comment" : "Account lookup. %@ is the server response decoding error.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't read your bound sensor: %@."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nepodarilo sa načítať priradený senzor: %@."
+          }
+        }
+      }
+    },
+    "Expired" : {
+      "comment" : "Syai lifecycle: expired",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expired"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Platnosť uplynula"
+          }
+        }
+      }
+    },
+    "Found sensor %@" : {
+      "comment" : "Stage: sensor found",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Found sensor %@"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Našiel sa senzor %@"
+          }
+        }
+      }
+    },
+    "Global" : {
+      "comment" : "Syai region: global tenant",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Global"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Celosvetová"
+          }
+        }
+      }
+    },
+    "Loading calibration" : {
+      "comment" : "Stage: calibration",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading calibration"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Načítava sa kalibrácia"
+          }
+        }
+      }
+    },
+    "Log in to Syai first." : {
+      "comment" : "bound sensor: not logged in",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log in to Syai first."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Najprv sa prihláste do účtu Syai."
+          }
+        }
+      }
+    },
+    "Lost the connection, reconnecting…" : {
+      "comment" : "Connection status while automatically retrying Bluetooth.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lost the connection, reconnecting…"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spojenie sa prerušilo, obnovuje sa…"
+          }
+        }
+      }
+    },
+    "Make sure the selected region matches the Syai app you signed up with." : {
+      "comment" : "login error: hint that the region may be wrong",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make sure the selected region matches the Syai app you signed up with."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skontrolujte, či vybraná oblasť zodpovedá verzii aplikácie Syai, v ktorej ste sa zaregistrovali."
+          }
+        }
+      }
+    },
+    "Missing glucoseSecretKey (needed to decipher coefficients). Log in again." : {
+      "comment" : "Calibration error. Keep the field name glucoseSecretKey unchanged.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Missing glucoseSecretKey (needed to decipher coefficients). Log in again."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chýba glucoseSecretKey potrebný na dešifrovanie koeficientov. Znova sa prihláste."
+          }
+        }
+      }
+    },
+    "Missing glucoseSecretKey; log in again." : {
+      "comment" : "Account error. Keep the field name glucoseSecretKey unchanged.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Missing glucoseSecretKey; log in again."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chýba glucoseSecretKey. Znova sa prihláste."
+          }
+        }
+      }
+    },
+    "Missing the sensor key group. Please try again." : {
+      "comment" : "Pairing failed because the server omitted the sensor keys.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Missing the sensor key group. Please try again."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chýba skupina kľúčov senzora. Skúste to znova."
+          }
+        }
+      }
+    },
+    "No Syai account is logged in." : {
+      "comment" : "Account required before starting a sensor session.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Syai account is logged in."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie je spárovaný žiadny senzor."
+          }
+        }
+      }
+    },
+    "No sensor" : {
+      "comment" : "Syai lifecycle: none",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No sensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bez senzora"
+          }
+        }
+      }
+    },
+    "No sensor is paired." : {
+      "comment" : "End session requested without a paired sensor.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No sensor is paired."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie ste prihlásení do žiadneho účtu Syai."
+          }
+        }
+      }
+    },
+    "OK" : {
+      "comment" : "Alert acknowledge button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
+    "Registering sensor" : {
+      "comment" : "Stage: binding",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registering sensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registruje sa senzor"
+          }
+        }
+      }
+    },
+    "Russia" : {
+      "comment" : "Syai region: Russian tenant",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Russia"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rusko"
+          }
+        }
+      }
+    },
+    "Searching for nearby sensors…" : {
+      "comment" : "Stage: discovery",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching for nearby sensors…"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hľadajú sa senzory v okolí…"
+          }
+        }
+      }
+    },
+    "Searching for sensor" : {
+      "comment" : "Stage: BLE searching",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching for sensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hľadá sa senzor"
+          }
+        }
+      }
+    },
+    "Sensor Expired" : {
+      "comment" : "Alert title: sensor expired",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor Expired"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Platnosť senzora uplynula"
+          }
+        }
+      }
+    },
+    "Sensor Malfunction" : {
+      "comment" : "Alert title: sensor malfunction",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor Malfunction"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porucha senzora"
+          }
+        }
+      }
+    },
+    "Sensor Not Activated" : {
+      "comment" : "Alert title: sensor reports itself not activated",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor Not Activated"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senzor nie je aktivovaný"
+          }
+        }
+      }
+    },
+    "Sensor data looks wrong, readings paused — if this persists, replace the sensor" : {
+      "comment" : "Status: implausible data streak",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor data looks wrong, readings paused — if this persists, replace the sensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Údaje zo senzora vyzerajú chybne. Merania sú pozastavené. Ak problém pretrváva, vymeňte senzor."
+          }
+        }
+      }
+    },
+    "Sensor expired, replace sensor" : {
+      "comment" : "Status: sensor wear window ended",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor expired, replace sensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Platnosť senzora uplynula, vymeňte ho"
+          }
+        }
+      }
+    },
+    "Sensor expired. Replace your sensor now." : {
+      "comment" : "Alert body: sensor expired",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor expired. Replace your sensor now."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Platnosť senzora uplynula. Ihneď ho vymeňte."
+          }
+        }
+      }
+    },
+    "Sensor failed" : {
+      "comment" : "Syai lifecycle: failed",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor failed"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zlyhanie senzora"
+          }
+        }
+      }
+    },
+    "Sensor is out of range or not advertising. Keep it nearby; %@ will keep trying." : {
+      "comment" : "Bluetooth retry message. %@ is the host app name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor is out of range or not advertising. Keep it nearby; %@ will keep trying."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senzor je mimo dosahu alebo nevysiela. Nechajte ho nablízku. Aplikácia %@ sa bude naďalej pokúšať o pripojenie."
+          }
+        }
+      }
+    },
+    "Sensor malfunction" : {
+      "comment" : "Status: unspecified sensor fault",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor malfunction"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porucha senzora"
+          }
+        }
+      }
+    },
+    "Sensor malfunction, replace sensor" : {
+      "comment" : "Status: sensor obsolete/dead",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor malfunction, replace sensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porucha senzora, vymeňte ho"
+          }
+        }
+      }
+    },
+    "Sensor malfunction. Replace your sensor now." : {
+      "comment" : "Alert body: sensor malfunction",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor malfunction. Replace your sensor now."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porucha senzora. Ihneď ho vymeňte."
+          }
+        }
+      }
+    },
+    "Sensor readings implausible, consider replacing sensor" : {
+      "comment" : "Status: sensor is reporting implausable readings",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor readings implausible, consider replacing sensor"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hodnoty zo senzora sú nevierohodné. Zvážte jeho výmenu."
+          }
+        }
+      }
+    },
+    "Sensor reports as not activated. If this continues, remove and re-pair it." : {
+      "comment" : "Alert body: sensor reports itself not activated",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor reports as not activated. If this continues, remove and re-pair it."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senzor hlási, že nie je aktivovaný. Ak problém pretrváva, odstráňte ho a znova spárujte."
+          }
+        }
+      }
+    },
+    "Sensor stack not configured (no sensor kit / calibration provider)." : {
+      "comment" : "Internal setup error before attaching a sensor.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor stack not configured (no sensor kit / calibration provider)."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komunikácia so senzorom nie je nastavená (chýba súprava senzora alebo poskytovateľ kalibrácie)."
+          }
+        }
+      }
+    },
+    "Sensor uninitialized" : {
+      "comment" : "Syai lifecycle: unactivated",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor uninitialized"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senzor nie je inicializovaný"
+          }
+        }
+      }
+    },
+    "Sensor uninitialized, is it activated?" : {
+      "comment" : "Status: sensor reports itself unactivated",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor uninitialized, is it activated?"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senzor nie je inicializovaný. Je aktivovaný?"
+          }
+        }
+      }
+    },
+    "Signal Loss" : {
+      "comment" : "Alert title: signal loss",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signal Loss"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strata signálu"
+          }
+        }
+      }
+    },
+    "Signal loss" : {
+      "comment" : "Syai lifecycle: signal loss",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signal loss"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strata signálu"
+          }
+        }
+      }
+    },
+    "Signal lost. Check that your sensor is nearby and Bluetooth is on." : {
+      "comment" : "Alert body: signal loss",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signal lost. Check that your sensor is nearby and Bluetooth is on."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signál sa stratil. Skontrolujte, či je senzor nablízku a či je zapnutý Bluetooth."
+          }
+        }
+      }
+    },
+    "Syai backend credentials not configured (log in first)." : {
+      "comment" : "Server request attempted before sign-in.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syai backend credentials not configured (log in first)."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prihlasovacie údaje pre server Syai nie sú nastavené. Najprv sa prihláste."
+          }
+        }
+      }
+    },
+    "Syai didn't provide this sensor's calibration, so %@ can't use it. Pair a new sensor instead." : {
+      "comment" : "Account recovery failed. %@ is the host app name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syai didn't provide this sensor's calibration, so %@ can't use it. Pair a new sensor instead."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syai neposkytlo kalibráciu tohto senzora, takže aplikácia %@ ho nemôže použiť. Spárujte nový senzor."
+          }
+        }
+      }
+    },
+    "Syai refused to end the session (%@)." : {
+      "comment" : "End session rejected. %@ is the server error code.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syai refused to end the session (%@)."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syai odmietlo ukončiť reláciu (%@)."
+          }
+        }
+      }
+    },
+    "Syai returned two different calibrations for this sensor, so %@ won't use it. Please report this with your logs." : {
+      "comment" : "Conflicting calibration records. %@ is the host app name.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syai returned two different calibrations for this sensor, so %@ won't use it. Please report this with your logs."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syai poskytlo dve rôzne kalibrácie tohto senzora, preto ho aplikácia %@ nepoužije. Nahláste problém a priložte záznamy."
+          }
+        }
+      }
+    },
+    "Syai server returned '%@' for this sensor." : {
+      "comment" : "Calibration request failed. %@ is the server error code.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syai server returned '%@' for this sensor."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server Syai vrátil pre tento senzor kód „%@“."
+          }
+        }
+      }
+    },
+    "Syai server returned '%@' when looking up your sensor." : {
+      "comment" : "Account sensor lookup failed. %@ is the server error code.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syai server returned '%@' when looking up your sensor."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server Syai pri vyhľadávaní senzora vrátil kód „%@“."
+          }
+        }
+      }
+    },
+    "The sensor is activated, but Syai hasn't provided its calibration yet (%@). Try again; pairing will pick up where it left off." : {
+      "comment" : "Activation succeeded. %@ describes the pending calibration error.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sensor is activated, but Syai hasn't provided its calibration yet (%@). Try again; pairing will pick up where it left off."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senzor je aktivovaný, ale Syai ešte neposkytlo jeho kalibráciu (%@). Skúste to znova. Párovanie bude pokračovať tam, kde sa prerušilo."
+          }
+        }
+      }
+    },
+    "The server doesn't know this sensor's MAC. Check you scanned the right sensor." : {
+      "comment" : "Pairing error. MAC refers to the Bluetooth address.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server doesn't know this sensor's MAC. Check you scanned the right sensor."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server nepozná MAC adresu tohto senzora. Skontrolujte, či ste naskenovali správny senzor."
+          }
+        }
+      }
+    },
+    "This device type isn't a supported Syai sensor." : {
+      "comment" : "Pairing failed because the scanned device model is unsupported.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device type isn't a supported Syai sensor."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tento typ zariadenia nepatrí medzi podporované senzory Syai."
+          }
+        }
+      }
+    },
+    "This sensor is past its shelf life and can't be activated." : {
+      "comment" : "Pairing failed because the unused sensor has expired.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This sensor is past its shelf life and can't be activated."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dátum exspirácie senzora už uplynul. Nemožno ho aktivovať."
+          }
+        }
+      }
+    },
+    "This sensor isn't bound to your account yet on the server side." : {
+      "comment" : "Pairing failed because the account has no link to this sensor.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This sensor isn't bound to your account yet on the server side."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na serveri ešte tento senzor nie je priradený k vášmu účtu."
+          }
+        }
+      }
+    },
+    "This sensor was already activated (by any account), so it can't be paired again. Use a fresh, never-activated sensor." : {
+      "comment" : "Pairing rejected because activation is a one-time operation.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This sensor was already activated (by any account), so it can't be paired again. Use a fresh, never-activated sensor."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tento senzor už bol aktivovaný v niektorom účte, preto ho nemožno znova spárovať. Použite nový senzor, ktorý ešte nebol aktivovaný."
+          }
+        }
+      }
+    },
+    "This sensor was already ended in %1$@ and can't be used again." : {
+      "comment" : "bound sensor: retired (1: appName)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This sensor was already ended in %1$@ and can't be used again."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Používanie tohto senzora už bolo ukončené v aplikácii %1$@. Nemožno ho znova použiť."
+          }
+        }
+      }
+    },
+    "This sensor's firmware (%1$@) isn't supported yet. Keep using it with the official Syai app." : {
+      "comment" : "bound sensor: unsupported firmware (1: firmware version)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This sensor's firmware (%1$@) isn't supported yet. Keep using it with the official Syai app."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firmvér tohto senzora (%1$@) zatiaľ nie je podporovaný. Naďalej ho používajte s oficiálnou aplikáciou Syai."
+          }
+        }
+      }
+    },
+    "This sensor's firmware (%@) isn't supported yet. It hasn't been activated, so it can still be used with the official Syai app." : {
+      "comment" : "Compatibility check before activation. %@ is the firmware version.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This sensor's firmware (%@) isn't supported yet. It hasn't been activated, so it can still be used with the official Syai app."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firmvér tohto senzora (%@) zatiaľ nie je podporovaný. Senzor zatiaľ nebol aktivovaný, takže ho stále môžete použiť s oficiálnou aplikáciou Syai."
+          }
+        }
+      }
+    },
+    "This sensor's session has ended (wear window elapsed or ended in the official app). It can't be paired. Use a fresh sensor." : {
+      "comment" : "Pairing rejected because the previous session is over.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This sensor's session has ended (wear window elapsed or ended in the official app). It can't be paired. Use a fresh sensor."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Používanie senzora sa skončilo (uplynula doba nosenia alebo bolo ukončené v oficiálnej aplikácii). Senzor nemožno spárovať. Použite nový senzor."
+          }
+        }
+      }
+    },
+    "This sensor's wear period has ended." : {
+      "comment" : "bound sensor: expired",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This sensor's wear period has ended."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doba nosenia tohto senzora uplynula."
+          }
+        }
+      }
+    },
+    "Warming up" : {
+      "comment" : "Syai lifecycle: warming up",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warming up"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zahrievanie"
+          }
+        }
+      }
+    },
+    "Your Syai account was signed in on another device, which ended this session. Sign in again to continue." : {
+      "comment" : "Sign-in prompt after another device took over the account.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Syai account was signed in on another device, which ended this session. Sign in again to continue."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prihlásením do účtu Syai na inom zariadení sa táto relácia ukončila. Ak chcete pokračovať, znova sa prihláste."
+          }
+        }
+      }
+    },
+    "check your device's date & time and retry" : {
+      "comment" : "login error: request timestamp rejected by the server",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "check your device's date & time and retry"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "skontrolujte dátum a čas na zariadení a skúste to znova"
+          }
+        }
+      }
+    },
+    "incorrect username or password entered, please retry" : {
+      "comment" : "login error: incorrect credentials",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "incorrect username or password entered, please retry"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nesprávne používateľské meno alebo heslo, skúste to znova"
+          }
+        }
+      }
+    },
+    "please check your connection and try again." : {
+      "comment" : "login error: connection failure\nlogin error: generic failure",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "please check your connection and try again."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "skontrolujte pripojenie a skúste to znova."
+          }
+        }
+      }
+    },
+    "server returned a malformed response body: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "server returned a malformed response body: %@."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "server vrátil odpoveď v nesprávnom formáte: %@."
+          }
+        }
+      },
+      "comment" : "login error: no malformed response body"
+    },
+    "server returned no apiToken." : {
+      "comment" : "login error: no api token",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "server returned no apiToken."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "server nevrátil apiToken."
+          }
+        }
+      }
+    },
+    "this account was registered with a phone number, which can't be used here; sign in with the email account from the Syai app you signed up with" : {
+      "comment" : "login error: phone-number account",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "this account was registered with a phone number, which can't be used here; sign in with the email account from the Syai app you signed up with"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tento účet bol vytvorený pomocou telefónneho čísla, ktoré tu nemožno použiť. Prihláste sa e-mailovou adresou použitou pri registrácii v aplikácii Syai"
+          }
+        }
+      }
+    },
+    "too many attempts, please retry after 1 hour" : {
+      "comment" : "login error: too many failed attempts",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "too many attempts, please retry after 1 hour"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "príliš veľa pokusov, skúste to znova o hodinu"
+          }
+        }
+      }
+    },
+    "too many attempts, please try again later" : {
+      "comment" : "login error: too many attempts from this address",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "too many attempts, please try again later"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "príliš veľa pokusov, skúste to znova neskôr"
+          }
+        }
+      }
+    },
+    "your account has been deleted" : {
+      "comment" : "login error: account deleted",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "your account has been deleted"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "váš účet bol odstránený"
+          }
+        }
+      }
+    },
+    "your account has been disabled" : {
+      "comment" : "login error: account disabled",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "your account has been disabled"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "váš účet bol deaktivovaný"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

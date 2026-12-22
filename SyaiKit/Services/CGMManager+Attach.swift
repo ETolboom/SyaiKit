@@ -14,7 +14,7 @@ public extension SyaiCGMManager {
         case service(SyaiPairingService.Failure)
         public var description: String {
             switch self {
-            case .notConfigured: return "Sensor stack not configured (no sensor kit / calibration provider)."
+            case .notConfigured: return String(localized: "Sensor stack not configured (no sensor kit / calibration provider).")
             case let .service(f): return f.description
             }
         }
