@@ -120,7 +120,7 @@ extension SyaiCGMManager {
             recordForwardingOutcome(
                 forSequence: sample.sequence,
                 wasForwarded: false,
-                skipReason: "Sensor reported fault"
+                skipReason: String(localized: "Sensor reported fault", comment: "sample detail: not-forwarded reason, sensor flagged the reading")
             )
             return
         }
@@ -153,7 +153,7 @@ extension SyaiCGMManager {
             recordForwardingOutcome(
                 forSequence: sample.sequence,
                 wasForwarded: false,
-                skipReason: "Sensor declared failed (implausible data)"
+                skipReason: String(localized: "Sensor declared failed (implausible data)", comment: "sample detail: not-forwarded reason, sensor marked failed")
             )
             return
         }
@@ -165,7 +165,7 @@ extension SyaiCGMManager {
             recordForwardingOutcome(
                 forSequence: sample.sequence,
                 wasForwarded: false,
-                skipReason: "Implausible data streak"
+                skipReason: String(localized: "Implausible data streak", comment: "sample detail: not-forwarded reason, readings paused")
             )
             return
         }
@@ -183,7 +183,7 @@ extension SyaiCGMManager {
             recordForwardingOutcome(
                 forSequence: sample.sequence,
                 wasForwarded: false,
-                skipReason: "Off the 5-min grid"
+                skipReason: String(localized: "Off the 5-min grid", comment: "sample detail: not-forwarded reason, only every 5th reading is sent")
             )
             return
         }
