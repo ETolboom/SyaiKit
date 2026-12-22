@@ -121,7 +121,7 @@
       }
     },
     "Active" : {
-      "comment" : "active sensor fallback subtitle\nsession active",
+      "comment" : "session active",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -133,6 +133,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aktívna"
+          }
+        }
+      }
+    },
+    "Active (sensor)" : {
+      "comment" : "active sensor fallback subtitle",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktívny"
           }
         }
       }

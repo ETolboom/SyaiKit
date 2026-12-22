@@ -85,7 +85,13 @@ struct SyaiSensorHistoryView: View {
                 Self.dateFormatter.string(from: activated)
             )
         }
-        return String(localized: "Active", comment: "active sensor fallback subtitle")
+        // Own key: languages with grammatical gender word this differently from an active session.
+        return String(
+            localized: "Active (sensor)",
+            defaultValue: "Active",
+            bundle: Bundle(for: SyaiUIController.self),
+            comment: "active sensor fallback subtitle"
+        )
     }
 
     private static let dateFormatter: DateFormatter = {
