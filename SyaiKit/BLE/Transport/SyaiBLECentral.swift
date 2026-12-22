@@ -17,7 +17,7 @@ public final class SyaiBLECentral: NSObject, @unchecked Sendable {
         case busy
         public var description: String {
             switch self {
-            case let .bluetoothUnavailable(s): return "Bluetooth unavailable (state \(s.rawValue))."
+            case let .bluetoothUnavailable(s): return String(localized: "Bluetooth unavailable (state \(s.rawValue)).", comment: "Bluetooth is off or not permitted. %lld is a numeric system state code.")
             case let .connectFailed(m): return "BLE connect failed: \(m)"
             case let .disconnected(m): return "BLE disconnected: \(m)"
             case .busy: return String(localized: "Bluetooth is busy with another sensor operation. Try again in a moment.", comment: "Another Bluetooth operation is in progress.")

@@ -2722,6 +2722,23 @@
         }
       }
     },
+    "Sequence" : {
+      "comment" : "sample detail: sensor record number",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sequence"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poradové číslo"
+          }
+        }
+      }
+    },
     "Serial" : {
       "comment" : "serial",
       "localizations" : {

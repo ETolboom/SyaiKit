@@ -69,6 +69,23 @@
         }
       }
     },
+    "Bluetooth unavailable (state %lld)." : {
+      "comment" : "Bluetooth is off or not permitted. %lld is a numeric system state code.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bluetooth unavailable (state %lld)."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bluetooth nie je k dispozícii (stav %lld)."
+          }
+        }
+      }
+    },
     "China" : {
       "comment" : "Syai region: Chinese tenant",
       "localizations" : {
@@ -218,6 +235,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Celosvetová"
+          }
+        }
+      }
+    },
+    "Implausible data streak" : {
+      "comment" : "sample detail: not-forwarded reason, readings paused",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Implausible data streak"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Séria nevierohodných údajov"
           }
         }
       }
@@ -392,6 +426,23 @@
         }
       }
     },
+    "Off the 5-min grid" : {
+      "comment" : "sample detail: not-forwarded reason, only every 5th reading is sent",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off the 5-min grid"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mimo 5-minútového intervalu"
+          }
+        }
+      }
+    },
     "OK" : {
       "comment" : "Alert acknowledge button",
       "localizations" : {
@@ -473,6 +524,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hľadá sa senzor"
+          }
+        }
+      }
+    },
+    "Sensor declared failed (implausible data)" : {
+      "comment" : "sample detail: not-forwarded reason, sensor marked failed",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor declared failed (implausible data)"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senzor bol vyhodnotený ako chybný (nevierohodné údaje)"
           }
         }
       }
@@ -677,6 +745,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hodnoty zo senzora sú nevierohodné. Zvážte jeho výmenu."
+          }
+        }
+      }
+    },
+    "Sensor reported fault" : {
+      "comment" : "sample detail: not-forwarded reason, sensor flagged the reading",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor reported fault"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senzor nahlásil poruchu"
           }
         }
       }
