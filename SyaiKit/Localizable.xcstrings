@@ -353,7 +353,7 @@
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nie je spárovaný žiadny senzor."
+            "value" : "Nie ste prihlásení do žiadneho účtu Syai."
           }
         }
       }
@@ -387,7 +387,7 @@
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nie ste prihlásení do žiadneho účtu Syai."
+            "value" : "Nie je spárovaný žiadny senzor."
           }
         }
       }
