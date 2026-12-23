@@ -99,6 +99,15 @@ extension SyaiCGMManager: @retroactive CGMManagerUI {
                 imageName: "exclamationmark.circle.fill",
                 state: .critical
             )
+        case .active where hasSensorIssue:
+            return SyaiDeviceStatusHighlight(
+                localizedMessage: String(
+                    localized: "Sensor\nIssue",
+                    comment: "CGM status highlight: the sensor's data can't be trusted right now, readings are held back"
+                ),
+                imageName: "exclamationmark.circle.fill",
+                state: .warning
+            )
         case .active,
              .noSensor:
             return nil
