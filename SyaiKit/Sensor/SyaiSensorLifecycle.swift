@@ -22,7 +22,7 @@ public enum SyaiSensorLifecycle: Equatable {
     /// match what we expect, so nothing it reports can be trusted for dosing.
     case unactivated
 
-    static let signalLostThreshold: TimeInterval = 6 * 60
+    public static let signalLostThreshold: TimeInterval = 6 * 60
 
     /// Seconds since activation. Comes from the sensor's own elapsed-seconds
     /// field wherever it is available, with the phone clock spanning only the
@@ -45,6 +45,7 @@ public enum SyaiSensorLifecycle: Equatable {
         activatedAt: Date?,
         sensorAge: (elapsed: TimeInterval, at: Date)? = nil,
         latestReadingAt: Date?,
+        signalLostAfter: TimeInterval = signalLostThreshold,
         hasLiveMonitor: Bool,
         reportedFault: SyaiSensorFault.Kind? = nil,
         activeDuration: TimeInterval? = nil,
@@ -79,7 +80,7 @@ public enum SyaiSensorLifecycle: Equatable {
         if age < warmup {
             return .warmup(progress: age / warmup, remaining: warmup - age)
         }
-        let stale = latestReadingAt.map { abs(now.timeIntervalSince($0)) > signalLostThreshold } ?? !hasLiveMonitor
+        let stale = latestReadingAt.map { abs(now.timeIntervalSince($0)) > signalLostAfter } ?? !hasLiveMonitor
         if stale { return .signalLost(since: latestReadingAt ?? activatedAt) }
         return .active(remaining: wear - age, total: wear)
     }

@@ -136,6 +136,7 @@ final class SyaiTelemetryServiceTests: XCTestCase {
         restoredQueue: [SyaiUploadRecord] = [],
         sends: SendStub = SendStub(),
         persisted: LockedBox<[SyaiUploadRecord]> = LockedBox([]),
+        savedNow: LockedBox<[[UInt16]]> = LockedBox([]),
         persistedIds: LockedBox<Int?> = LockedBox(nil),
         fetchId: (@Sendable(String) async throws -> Int?)? = nil,
         connSends: ConnStateStub = ConnStateStub(),
@@ -149,7 +150,10 @@ final class SyaiTelemetryServiceTests: XCTestCase {
             client: SyaiEnvelopedClient(backend: .syaiTemplate),
             restoredQueue: restoredQueue,
             tier: { tier.value },
-            persistQueue: { persisted.value = $0 },
+            persistQueue: { records, saveNow in
+                persisted.value = records
+                if saveNow { savedNow.value.append(records.map(\.frontIdx)) }
+            },
             sensorContext: { context.value },
             accountContext: { account.value },
             onSessionRotated: { _, _ in },
@@ -318,7 +322,8 @@ final class SyaiTelemetryServiceTests: XCTestCase {
         XCTAssertEqual(pending.last?.frontIdx, 364)
     }
 
-    func testDedupCursorDropsReEnqueuedOlderRecords() async {
+    /// A record delivered again is dropped. One that arrives late, through backfill, still goes up.
+    func testUploadsLateRecordsButNoRecordTwice() async {
         let sends = SendStub()
         let service = makeService(sends: sends)
         await service.enqueue(rec(10))
@@ -326,22 +331,17 @@ final class SyaiTelemetryServiceTests: XCTestCase {
         XCTAssertTrue(v255)
         let v256 = await waitUntil { await service.pendingCount == 0 }
         XCTAssertTrue(v256)
-        let v257 = await service.acceptedCursor
-        XCTAssertEqual(v257, 10)
 
-        // Reconnect-burst re-delivery of already-accepted records: dropped.
-        await service.enqueue(rec(9))
         await service.enqueue(rec(10))
         let reSent = await waitUntil(0.3) { sends.callCount > 1 }
-        XCTAssertFalse(reSent, "records at/below the cursor must not re-upload")
+        XCTAssertFalse(reSent, "a record must not upload twice")
         let v264 = await service.pendingCount
         XCTAssertEqual(v264, 0)
 
-        // A genuinely new record still uploads.
-        await service.enqueue(rec(11))
+        await service.enqueue(rec(9))
         let v268 = await waitUntil { sends.callCount == 2 }
         XCTAssertTrue(v268)
-        XCTAssertEqual(frontIdx(of: dataList(of: sends.bodies[1])[0]), 11)
+        XCTAssertEqual(frontIdx(of: dataList(of: sends.bodies[1])[0]), 9)
     }
 
     /// A queued backlog must produce ONE POST: a dataType:1 row per record plus the
@@ -443,6 +443,32 @@ final class SyaiTelemetryServiceTests: XCTestCase {
         XCTAssertEqual(pending, 6)
     }
 
+    /// While uploads work, the queue is saved with the readings. A backlog is saved on its own.
+    func testOnlyABacklogIsSavedRightAway() async {
+        let sends = SendStub()
+        let savedNow: LockedBox<[[UInt16]]> = LockedBox([])
+        let service = makeService(sends: sends, savedNow: savedNow)
+        for index: UInt16 in 1 ... 5 {
+            await service.enqueue(rec(index))
+            let sent = await waitUntil { await service.pendingCount == 0 }
+            XCTAssertTrue(sent)
+        }
+        XCTAssertEqual(savedNow.value, [])
+
+        sends.setResult(.failure(StubTransportError()))
+        await service.enqueue(rec(6))
+        let failed = await waitUntil { await service.retryTask != nil }
+        XCTAssertTrue(failed)
+        for index: UInt16 in 7 ... 11 { await service.enqueue(rec(index)) }
+        XCTAssertEqual(savedNow.value, [[6], [6, 7, 8, 9, 10]])
+
+        sends.setResult(.success("OK"))
+        await service.kickDrain()
+        let sent = await waitUntil { await service.pendingCount == 0 }
+        XCTAssertTrue(sent)
+        XCTAssertEqual(savedNow.value.last, [])
+    }
+
     /// Steady state: a single-record upload keeps the record's OWN receipt
     /// instant (no sharing rewrite for a 1-record batch).
     func testSingleRecordKeepsOwnReceiptInstant() async throws {
@@ -522,8 +548,6 @@ final class SyaiTelemetryServiceTests: XCTestCase {
             [1, 2],
             "the retained backlog and the new record upload in one batch"
         )
-        let v362 = await service.acceptedCursor
-        XCTAssertEqual(v362, 2)
     }
 
     func testLazyServerDeviceIdFetchPersistsAndUploads() async throws {

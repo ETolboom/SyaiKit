@@ -18,9 +18,8 @@ extension SyaiTelemetryService {
     /// Test/diagnostic introspection (@testable).
     var pendingCount: Int { queue.count }
     var pendingRecords: [SyaiUploadRecord] { queue }
-    var acceptedCursor: UInt16? { lastAcceptedFrontIdx }
 
-    /// Enqueue one decoded record for upload. No-op when opted out or at/below the dedup cursor.
+    /// Enqueue one decoded record for upload. No-op when opted out or already seen.
     /// Also mirrors into the event channel as a `cgm_state` event. Never blocks the caller.
     public func enqueue(_ record: SyaiUploadRecord) {
         guard tier().uploadsGlucose else { return }
@@ -32,19 +31,16 @@ extension SyaiTelemetryService {
                 account: account
             )
         }
-        remember(record)
-        if let last = lastAcceptedFrontIdx, cursorMac == sensorContext()?.mac,
-           record.frontIdx <= last
-        {
-            return
-        }
+        // Backfill delivers records after newer ones have gone up, so order says nothing.
+        guard remember(record) else { return }
         queue.append(record)
         if queue.count > Self.queueCap {
             let dropped = queue.count - Self.queueCap
             queue.removeFirst(dropped)
             logger.warning("upload queue over cap \(Self.queueCap); dropped \(dropped) oldest record(s)")
         }
-        persistQueue(queue)
+        // While uploads fail, save with each 5-minute record: backfill won't fetch it again.
+        persistQueue(queue, retryTask != nil && record.frontIdx % UInt16(SyaiSpikeFilter.groupSize) == 0)
         // After a failure, wait for the scheduled retry instead of trying on every record.
         if retryTask == nil { kickDrain() }
     }
@@ -92,10 +88,6 @@ extension SyaiTelemetryService {
         guard let context = sensorContext() else {
             logger.debug("no active sensor context; \(queue.count) record(s) stay queued")
             return
-        }
-        if context.mac != cursorMac {
-            cursorMac = context.mac
-            lastAcceptedFrontIdx = nil
         }
 
         // `serverDeviceId` comes from `device/authInfo`, fetched lazily on first upload and then
@@ -165,9 +157,8 @@ extension SyaiTelemetryService {
             retryTask?.cancel()
             retryTask = nil
             if code == "OK" || code == "SUCCESS" {
-                lastAcceptedFrontIdx = batch[batch.count - 1].frontIdx
                 queue.removeFirst(batch.count)
-                persistQueue(queue)
+                persistQueue(queue, batch.count > 1) // a backlog must not go up again after a relaunch
                 consecutiveFailures = 0
                 logger.debug("uploaded \(batch.count) record(s) (\(dataList.count) entries); code=\(code)")
                 if !queue.isEmpty { kickDrain() } // records arrived mid-flight
@@ -175,7 +166,7 @@ extension SyaiTelemetryService {
                 // Business-code rejection is terminal for the batch; drop rather than spin.
                 logger.error("glucose upload rejected code=\(code); dropping \(batch.count) record(s)")
                 queue.removeFirst(batch.count)
-                persistQueue(queue)
+                persistQueue(queue, batch.count > 1)
                 consecutiveFailures = 0
             }
         } catch {
@@ -185,16 +176,19 @@ extension SyaiTelemetryService {
         }
     }
 
-    /// Keeps the record for the checkpoint of its 5-minute group, also when it isn't uploaded itself.
-    func remember(_ record: SyaiUploadRecord) {
+    /// Keeps the record for the checkpoint of its 5-minute group. False if it was already there.
+    func remember(_ record: SyaiUploadRecord) -> Bool {
         if let mac = sensorContext()?.mac, mac != recentMac {
             if recentMac != nil { forgetRecentRecords() }
             recentMac = mac
         }
+        guard recentRecords[record.frontIdx] == nil else { return false }
         recentRecords[record.frontIdx] = record
-        guard recentRecords.count > Self.queueCap, let oldest = recentRecords.keys.min() else { return }
-        recentRecords[oldest] = nil
-        finishedCheckpoints = finishedCheckpoints.filter { $0 > oldest }
+        if recentRecords.count > Self.queueCap, let oldest = recentRecords.keys.min() {
+            recentRecords[oldest] = nil
+            finishedCheckpoints = finishedCheckpoints.filter { $0 > oldest }
+        }
+        return true
     }
 
     func forgetRecentRecords() {
@@ -218,7 +212,7 @@ extension SyaiTelemetryService {
 
     private func handleTransportFailure() {
         consecutiveFailures += 1
-        persistQueue(queue) // spill so a kill doesn't lose the backlog
+        persistQueue(queue, true) // spill so a kill doesn't lose the backlog
         scheduleRetry()
     }
 

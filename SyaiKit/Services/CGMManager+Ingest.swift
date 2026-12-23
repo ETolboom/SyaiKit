@@ -16,6 +16,9 @@ extension SyaiCGMManager {
             return
         }
 
+        let statusBefore = hostStatus
+        defer { saveIfDue(after: sample, statusBefore: statusBefore) }
+
         var sample = sample
         // The frame's arrival instant, captured before `date` is replaced by
         // sensor time. The only thing it is ever used for is spanning the
@@ -58,6 +61,7 @@ extension SyaiCGMManager {
         if !isWarmupReading, !isExpiredReading { recordSample(sample) }
 
         if sample.source == .realtime {
+            hasReadingSinceLaunch = true
             firePendingBackfill(newest: sample.sequence)
         }
 
@@ -95,8 +99,7 @@ extension SyaiCGMManager {
         if state.activatedAt == nil, let activatedAt {
             updated.sensors.setActivatedAt(activatedAt)
         }
-        setState(updated)
-        notifyStateObservers()
+        setState(updated, save: false)
 
         updateStatusDetail(nil)
 
@@ -201,6 +204,25 @@ extension SyaiCGMManager {
                 ? String(localized: "Waiting for nearby readings", comment: "sample detail: not-forwarded reason, the readings needed to check for a spike are not all in yet")
                 : String(localized: "Off the 5-min grid", comment: "sample detail: not-forwarded reason, only every 5th reading is sent")
         )
+    }
+
+    /// The longest that readings stay in memory only.
+    static let maxUnsavedInterval = TimeInterval(forwardGridStep) * 60
+
+    /// What the host shows about the sensor. It only looks again after a save.
+    private var hostStatus: [String] {
+        [sensorLifecycle.displayName, hasSensorIssue ? "issue" : ""]
+    }
+
+    /// Saves once per 5-minute point, as soon as it is sent or held back.
+    /// Counting records covers warmup and points that never complete.
+    @MainActor private func saveIfDue(after sample: GlucoseSample, statusBefore: [String]) {
+        if sample.source == .realtime { unsavedRecords += 1 }
+        let pointIsDone = sample.source == .realtime
+            && Self.isOnForwardGrid(sequence: sample.sequence)
+            && spikeFilter.isClosed(sample.sequence)
+        guard pointIsDone || unsavedRecords >= Self.forwardGridStep || hostStatus != statusBefore else { return }
+        setState(state)
     }
 
     /// Drops the 5-minute point of a reading that can't be trusted. Not sent as
@@ -310,7 +332,7 @@ extension SyaiCGMManager {
             stamped.latestSample = forwarded.withForwardingOutcome(wasForwarded: true, skipReason: nil)
             hasSensorIssue = false
         }
-        setState(stamped)
+        setState(stamped, save: false)
 
         // Batched by the record that completed the point: the rest of a
         // backfill is still arriving, and goes out with it.
@@ -385,6 +407,7 @@ extension SyaiCGMManager {
             guard let self else { return }
             self.cgmManagerDelegate?.cgmManager(self, hasNew: .newData(batch))
         }
+        setState(state)
     }
 
     private static func mapTrend(_ trend: GlucoseSample.Trend) -> GlucoseTrend? {
