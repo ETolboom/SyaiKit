@@ -82,10 +82,15 @@ public struct SyaiUploadRecord: Equatable, Sendable {
         entry(dataType: 1, origin: origin.map { Int($0) }, activatedAtMs: activatedAtMs)
     }
 
-    /// `dataType: 2` checkpoint duplicate: field-identical copy with `origin: null`, piggybacked
-    /// in the same `dataList` at `frontIdx % 5 == 0` (excluding 0).
-    public func checkpointDuplicate(activatedAtMs: Int64) -> [String: Any] {
-        entry(dataType: 2, origin: NSNull(), activatedAtMs: activatedAtMs)
+    /// `dataType: 2` checkpoint for a 5-minute record: a copy with `origin: null`. `value` is the
+    /// record the spike filter picked; its glucose and current replace this record's own.
+    public func checkpointDuplicate(activatedAtMs: Int64, value: SyaiUploadRecord? = nil) -> [String: Any] {
+        var row = entry(dataType: 2, origin: NSNull(), activatedAtMs: activatedAtMs)
+        if let value {
+            for key in ["glucose", "cgmGlucose", "adjGlucose"] { row[key] = value.glucoseMmol }
+            row["current"] = NSNumber(value: value.current)
+        }
+        return row
     }
 
     /// Full upload body `{"deviceId":…,"embeddedSoftVersion":…,"dataList":[…]}` with this record
