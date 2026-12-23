@@ -45,7 +45,8 @@ extension SyaiTelemetryService {
             logger.warning("upload queue over cap \(Self.queueCap); dropped \(dropped) oldest record(s)")
         }
         persistQueue(queue)
-        kickDrain()
+        // After a failure, wait for the scheduled retry instead of trying on every record.
+        if retryTask == nil { kickDrain() }
     }
 
     /// Final upload before a sensor is ended; returns `true` when nothing is outstanding.
@@ -84,7 +85,7 @@ extension SyaiTelemetryService {
     private func drain() async {
         defer {
             drainTask = nil
-            if drainAgain { kickDrain() }
+            if drainAgain, retryTask == nil { kickDrain() }
         }
         guard tier().uploadsGlucose else { return }
         guard !queue.isEmpty else { return }
@@ -161,13 +162,13 @@ extension SyaiTelemetryService {
             // intact at the front.
             guard queue.starts(with: batch) else { return }
             finishedCheckpoints.formUnion(checkpoints)
+            retryTask?.cancel()
+            retryTask = nil
             if code == "OK" || code == "SUCCESS" {
                 lastAcceptedFrontIdx = batch[batch.count - 1].frontIdx
                 queue.removeFirst(batch.count)
                 persistQueue(queue)
                 consecutiveFailures = 0
-                retryTask?.cancel()
-                retryTask = nil
                 logger.debug("uploaded \(batch.count) record(s) (\(dataList.count) entries); code=\(code)")
                 if !queue.isEmpty { kickDrain() } // records arrived mid-flight
             } else {

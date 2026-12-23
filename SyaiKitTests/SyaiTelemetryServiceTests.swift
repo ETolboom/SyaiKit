@@ -428,6 +428,21 @@ final class SyaiTelemetryServiceTests: XCTestCase {
         XCTAssertTrue(checkpoints(sends).isEmpty)
     }
 
+    /// A refused upload waits for its retry; new records only join the queue.
+    func testFailureIsNotRetriedOnEveryRecord() async {
+        let sends = SendStub()
+        sends.setResult(.failure(StubTransportError()))
+        let service = makeService(sends: sends)
+        await service.enqueue(rec(1))
+        let failed = await waitUntil { await service.retryTask != nil }
+        XCTAssertTrue(failed)
+        for index: UInt16 in 2 ... 6 { await service.enqueue(rec(index)) }
+        let resent = await waitUntil(0.3) { sends.callCount > 1 }
+        XCTAssertFalse(resent)
+        let pending = await service.pendingCount
+        XCTAssertEqual(pending, 6)
+    }
+
     /// Steady state: a single-record upload keeps the record's OWN receipt
     /// instant (no sharing rewrite for a 1-record batch).
     func testSingleRecordKeepsOwnReceiptInstant() async throws {
@@ -492,11 +507,12 @@ final class SyaiTelemetryServiceTests: XCTestCase {
         sends.setResult(.failure(StubTransportError()))
         let service = makeService(sends: sends)
         await service.enqueue(rec(1))
-        let v353 = await waitUntil { sends.callCount == 1 }
+        let v353 = await waitUntil { await service.retryTask != nil }
         XCTAssertTrue(v353)
 
         sends.setResult(.success("OK"))
         await service.enqueue(rec(2))
+        await service.kickDrain() // stands in for the scheduled retry
         let v357 = await waitUntil { await service.pendingCount == 0 }
         XCTAssertTrue(v357)
 
