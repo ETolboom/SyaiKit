@@ -21,13 +21,15 @@ public final class SyaiCGMManager: CGMManager, @unchecked Sendable {
     public var pluginIdentifier: String { Self.pluginIdentifier }
     public func markAsDepedency(_: Bool) {}
 
-    public weak var cgmManagerDelegate: CGMManagerDelegate? {
-        didSet {
-            if cgmManagerDelegate != nil { attachLogSink() }
+    let delegate = WeakSynchronizedDelegate<CGMManagerDelegate>()
+
+    public var cgmManagerDelegate: CGMManagerDelegate? {
+        get { delegate.delegate }
+        set {
+            delegate.delegate = newValue
+            if newValue != nil { attachLogSink() }
         }
     }
-
-    public var delegateQueue: DispatchQueue!
 
     public internal(set) var state: CGMManagerState {
         didSet {
@@ -313,9 +315,8 @@ public final class SyaiCGMManager: CGMManager, @unchecked Sendable {
         pendingBackfillSamples = []
         if let mac = state.mac {
             let event = PersistedCgmEvent(date: Date(), type: .sensorEnd, deviceIdentifier: mac)
-            delegateQueue?.async { [weak self] in
-                guard let self else { return }
-                self.cgmManagerDelegate?.cgmManager(self, hasNew: [event])
+            delegate.notify { delegate in
+                await delegate?.cgmManager(self, hasNew: [event])
             }
         }
 
@@ -388,9 +389,8 @@ public final class SyaiCGMManager: CGMManager, @unchecked Sendable {
             SyaiSensorHistoryStore.save(newState.sensors.records)
         }
         state = newState
-        delegateQueue?.async { [weak self] in
-            guard let self else { return }
-            self.cgmManagerDelegate?.cgmManagerDidUpdateState(self)
+        delegate.notify { delegate in
+            await delegate?.cgmManagerDidUpdateState(self)
         }
         notifyStateObservers()
     }
