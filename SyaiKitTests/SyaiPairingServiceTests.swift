@@ -10,11 +10,17 @@
 import XCTest
 
 final class SyaiPairingServiceTests: XCTestCase {
-    /// NFC is off the shipping path, so the dormant-sensor copy must not
-    /// suggest tapping the phone.
+    /// Used for a running sensor too, so it must not suggest that the sensor is asleep.
     func testSensorDormantNeedsNFCDescription() {
         let failure = SyaiPairingService.Failure.sensorDormantNeedsNFC
         XCTAssertEqual(failure.description, "Sensor is out of range or not advertising. Keep it nearby; \(Bundle.main.syaiHostAppName) will keep trying.")
+    }
+
+    /// Only pairing a new sensor suggests holding the phone against it, and without promising it works.
+    func testNewSensorNotFoundSuggestsWakingIt() {
+        let text = SyaiPairingService.Failure.bleNoSensorDiscovered.description
+        XCTAssertTrue(text.contains("may be asleep"))
+        XCTAssertTrue(text.contains("may wake it up"))
     }
 
     func testDroppedAfterConnectDescription() {
