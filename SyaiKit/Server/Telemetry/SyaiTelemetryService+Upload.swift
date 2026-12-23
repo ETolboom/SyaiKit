@@ -32,6 +32,7 @@ extension SyaiTelemetryService {
                 account: account
             )
         }
+        remember(record)
         if let last = lastAcceptedFrontIdx, cursorMac == sensorContext()?.mac,
            record.frontIdx <= last
         {
@@ -121,22 +122,30 @@ extension SyaiTelemetryService {
         }
         guard tier().uploadsGlucose, let deviceId = serverDeviceId else { return }
 
-        // Build the batched body: every record contributes a `dataType:1` row; at `frontIdx % 5 == 0`
-        // (excluding 0) a field-identical `dataType:2` checkpoint piggybacks after it. A multi-record
-        // batch shares one `timeAppReceive`, the newest record's receipt instant.
+        // Every record contributes a raw `dataType:1` row. Each 5-minute record also gets a filtered
+        // `dataType:2` checkpoint once its five records are in; ones completed late by backfill go
+        // first. A multi-record batch shares the newest record's `timeAppReceive`.
         let batch = queue
         let sharedReceiptMs = batch[batch.count - 1].receivedAtMs
         var dataList: [[String: Any]] = []
         dataList.reserveCapacity(batch.count * 2)
+        var checkpoints: [UInt16] = []
+        func appendCheckpoint(_ point: UInt16) {
+            guard !checkpoints.contains(point),
+                  var row = checkpoint(point, activatedAtMs: context.activatedAtMs) else { return }
+            if batch.count > 1 { row["timeAppReceive"] = NSNumber(value: sharedReceiptMs) }
+            dataList.append(row)
+            checkpoints.append(point)
+        }
+        let batchIndices = Set(batch.map(\.frontIdx))
+        for point in recentRecords.keys.sorted() where !batchIndices.contains(point) {
+            appendCheckpoint(point)
+        }
         for record in batch {
             var entry = record.dataListEntry(activatedAtMs: context.activatedAtMs)
             if batch.count > 1 { entry["timeAppReceive"] = NSNumber(value: sharedReceiptMs) }
             dataList.append(entry)
-            if record.frontIdx % 5 == 0, record.frontIdx != 0 {
-                var dup = record.checkpointDuplicate(activatedAtMs: context.activatedAtMs)
-                if batch.count > 1 { dup["timeAppReceive"] = NSNumber(value: sharedReceiptMs) }
-                dataList.append(dup)
-            }
+            appendCheckpoint(record.frontIdx)
         }
         let body: [String: Any] = [
             "deviceId": NSNumber(value: deviceId),
@@ -151,6 +160,7 @@ extension SyaiTelemetryService {
             // the POST was in flight; only mutate when our batch is still
             // intact at the front.
             guard queue.starts(with: batch) else { return }
+            finishedCheckpoints.formUnion(checkpoints)
             if code == "OK" || code == "SUCCESS" {
                 lastAcceptedFrontIdx = batch[batch.count - 1].frontIdx
                 queue.removeFirst(batch.count)
@@ -172,6 +182,37 @@ extension SyaiTelemetryService {
             logger.warning("glucose upload failed: \(String(describing: error)); \(batch.count) record(s) stay queued")
             handleTransportFailure()
         }
+    }
+
+    /// Keeps the record for the checkpoint of its 5-minute group, also when it isn't uploaded itself.
+    func remember(_ record: SyaiUploadRecord) {
+        if let mac = sensorContext()?.mac, mac != recentMac {
+            if recentMac != nil { forgetRecentRecords() }
+            recentMac = mac
+        }
+        recentRecords[record.frontIdx] = record
+        guard recentRecords.count > Self.queueCap, let oldest = recentRecords.keys.min() else { return }
+        recentRecords[oldest] = nil
+        finishedCheckpoints = finishedCheckpoints.filter { $0 > oldest }
+    }
+
+    func forgetRecentRecords() {
+        recentRecords.removeAll()
+        finishedCheckpoints.removeAll()
+        recentMac = nil
+    }
+
+    /// The filtered row for a 5-minute record, or nil while its group is incomplete, has no
+    /// usable record, or was already sent.
+    private func checkpoint(_ point: UInt16, activatedAtMs: Int64) -> [String: Any]? {
+        let size = UInt16(SyaiSpikeFilter.groupSize)
+        guard point >= size, point % size == 0, !finishedCheckpoints.contains(point),
+              let own = recentRecords[point] else { return nil }
+        let group = (point - size + 1 ... point).compactMap { recentRecords[$0] }
+        guard group.count == SyaiSpikeFilter.groupSize,
+              let chosen = SyaiSpikeFilter.select(from: group, tenths: { Int(($0.glucoseMmol * 10).rounded()) })
+        else { return nil }
+        return own.checkpointDuplicate(activatedAtMs: activatedAtMs, value: chosen)
     }
 
     private func handleTransportFailure() {

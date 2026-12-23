@@ -83,6 +83,11 @@ struct SyaiSpikeFilter {
 
     /// `group` is in sequence order.
     static func select(from group: [GlucoseSample]) -> GlucoseSample? {
+        select(from: group, tenths: tenths)
+    }
+
+    /// The same rule for any record with a value in tenths of mmol/L.
+    static func select<Record>(from group: [Record], tenths: (Record) -> Int) -> Record? {
         let usable = group.filter { tenths($0) <= maxUsableTenths }
         guard !usable.isEmpty else { return nil }
         let ranked = usable.sorted { tenths($0) < tenths($1) }

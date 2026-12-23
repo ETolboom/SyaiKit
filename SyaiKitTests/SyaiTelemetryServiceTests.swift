@@ -112,14 +112,16 @@ final class SyaiTelemetryServiceTests: XCTestCase {
         mac: "AABBCCDDEEFF"
     )
 
-    private func rec(_ frontIdx: UInt16, receivedAtMs: Int64? = nil) -> SyaiUploadRecord {
+    private func rec(
+        _ frontIdx: UInt16, receivedAtMs: Int64? = nil, glucose: Double = 9.2, current: UInt32 = 18612
+    ) -> SyaiUploadRecord {
         SyaiUploadRecord(
             runSec: UInt32(frontIdx) * 60,
             voltage: 31,
             receivedAtMs: receivedAtMs ?? (1_785_344_523_987 + Int64(frontIdx)),
             frontIdx: frontIdx,
-            glucoseMmol: 9.2,
-            current: 18612,
+            glucoseMmol: glucose,
+            current: current,
             temperatureC: 33.6,
             origin: Data([0, 0, 0, 0, 227, 127, 180, 242, 249, 0, 0, 113, 12])
         )
@@ -342,17 +344,12 @@ final class SyaiTelemetryServiceTests: XCTestCase {
         XCTAssertEqual(frontIdx(of: dataList(of: sends.bodies[1])[0]), 11)
     }
 
-    /// Three queued records (frontIdx 7, 10, 12 — 10 % 5 == 0) must produce ONE
-    /// POST with 4 dataList rows: the three dataType:1 rows plus the dataType:2
-    /// checkpoint immediately after its row, all sharing the newest record's
-    /// `timeAppReceive`.
+    /// A queued backlog must produce ONE POST: a dataType:1 row per record plus the
+    /// dataType:2 checkpoint immediately after the 5-minute record, all sharing the
+    /// newest record's `timeAppReceive`.
     func testBacklogUploadsAsOneBatchedPost() async throws {
         let sends = SendStub()
-        let restored = [
-            rec(7, receivedAtMs: 1_785_344_520_000),
-            rec(10, receivedAtMs: 1_785_344_523_000),
-            rec(12, receivedAtMs: 1_785_344_525_000)
-        ]
+        let restored = (6 ... 10).map { rec($0) } + [rec(12, receivedAtMs: 1_785_344_525_000)]
         let service = makeService(restoredQueue: restored, sends: sends)
         let v286 = await waitUntil { sends.callCount == 1 }
         XCTAssertTrue(v286)
@@ -364,18 +361,71 @@ final class SyaiTelemetryServiceTests: XCTestCase {
         XCTAssertEqual(body["embeddedSoftVersion"] as? String, "E2.0.1(V1.7.SH22537.1)")
 
         let rows = dataList(of: body)
-        XCTAssertEqual(rows.count, 4, "3 records + 1 checkpoint duplicate")
-        XCTAssertEqual(rows.map { frontIdx(of: $0) }, [7, 10, 10, 12])
-        XCTAssertEqual((rows[0]["dataType"] as? NSNumber)?.intValue, 1)
-        XCTAssertEqual((rows[1]["dataType"] as? NSNumber)?.intValue, 1)
+        XCTAssertEqual(rows.map { frontIdx(of: $0) }, [6, 7, 8, 9, 10, 10, 12])
         // The checkpoint: immediately after its own row, dataType 2, origin null.
-        XCTAssertEqual((rows[2]["dataType"] as? NSNumber)?.intValue, 2)
-        XCTAssertTrue(rows[2]["origin"] is NSNull)
-        XCTAssertEqual((rows[3]["dataType"] as? NSNumber)?.intValue, 1)
+        XCTAssertEqual(rows.map { ($0["dataType"] as? NSNumber)?.intValue }, [1, 1, 1, 1, 1, 2, 1])
+        XCTAssertTrue(rows[5]["origin"] is NSNull)
         // One shared receipt instant = the newest record's.
         for row in rows {
             XCTAssertEqual((row["timeAppReceive"] as? NSNumber)?.int64Value, 1_785_344_525_000)
         }
+    }
+
+    private func checkpoints(_ sends: SendStub) -> [[String: Any]] {
+        sends.bodies.flatMap { dataList(of: $0) }.filter { ($0["dataType"] as? NSNumber)?.intValue == 2 }
+    }
+
+    /// The raw row keeps the spike; the checkpoint carries the value and current of the record
+    /// the filter picked, at the 5-minute record's own time.
+    func testCheckpointCarriesTheFilteredValue() async throws {
+        let sends = SendStub()
+        let restored = (6 ... 9).map { rec($0, glucose: 6.0, current: UInt32($0)) } + [rec(10, glucose: 15.0, current: 99)]
+        let service = makeService(restoredQueue: restored, sends: sends)
+        let sent = await waitUntil { await service.pendingCount == 0 }
+        XCTAssertTrue(sent)
+
+        let rows = dataList(of: try XCTUnwrap(sends.bodies.first))
+        let raw = rows[4], checkpoint = rows[5]
+        XCTAssertEqual(raw["glucose"] as? Double, 15.0)
+        for key in ["glucose", "cgmGlucose", "adjGlucose"] {
+            XCTAssertEqual(checkpoint[key] as? Double, 6.0, key)
+        }
+        XCTAssertEqual((checkpoint["current"] as? NSNumber)?.intValue, 9)
+        XCTAssertEqual(checkpoint["time"] as? NSNumber, raw["time"] as? NSNumber)
+        XCTAssertEqual(frontIdx(of: checkpoint), 10)
+    }
+
+    /// No checkpoint while a record is missing. Backfill completes it, and it goes out once.
+    func testCheckpointWaitsForBackfill() async {
+        let sends = SendStub()
+        let service = makeService(restoredQueue: [rec(6), rec(7), rec(9), rec(10)], sends: sends)
+        let first = await waitUntil { await service.pendingCount == 0 }
+        XCTAssertTrue(first)
+        XCTAssertTrue(checkpoints(sends).isEmpty)
+
+        await service.enqueue(rec(8))
+        for index: UInt16 in 11 ... 12 {
+            await service.enqueue(rec(index))
+            let sent = await waitUntil { await service.pendingCount == 0 }
+            XCTAssertTrue(sent)
+        }
+        XCTAssertEqual(checkpoints(sends).map { frontIdx(of: $0) }, [10])
+    }
+
+    /// Records of an earlier sensor must not complete a group of the next one.
+    func testCheckpointDoesNotMixSensors() async {
+        let sends = SendStub()
+        let context = LockedBox<SyaiTelemetryService.SensorContext?>(Self.defaultContext)
+        let service = makeService(context: context, restoredQueue: (6 ... 9).map { rec($0) }, sends: sends)
+        let first = await waitUntil { await service.pendingCount == 0 }
+        XCTAssertTrue(first)
+        context.value = SyaiTelemetryService.SensorContext(
+            serverDeviceId: 1, embeddedSoftVersion: "V1.5", activatedAtMs: 0, mac: "FFEEDDCCBBAA"
+        )
+        await service.enqueue(rec(10))
+        let second = await waitUntil { await service.pendingCount == 0 }
+        XCTAssertTrue(second)
+        XCTAssertTrue(checkpoints(sends).isEmpty)
     }
 
     /// Steady state: a single-record upload keeps the record's OWN receipt
