@@ -39,7 +39,8 @@ extension SyaiTelemetryService {
             queue.removeFirst(dropped)
             logger.warning("upload queue over cap \(Self.queueCap); dropped \(dropped) oldest record(s)")
         }
-        persistQueue(queue)
+        // While uploads fail, save with each 5-minute record: backfill won't fetch it again.
+        persistQueue(queue, retryTask != nil && record.frontIdx % UInt16(SyaiSpikeFilter.groupSize) == 0)
         // After a failure, wait for the scheduled retry instead of trying on every record.
         if retryTask == nil { kickDrain() }
     }
@@ -157,7 +158,7 @@ extension SyaiTelemetryService {
             retryTask = nil
             if code == "OK" || code == "SUCCESS" {
                 queue.removeFirst(batch.count)
-                persistQueue(queue)
+                persistQueue(queue, batch.count > 1) // a backlog must not go up again after a relaunch
                 consecutiveFailures = 0
                 logger.debug("uploaded \(batch.count) record(s) (\(dataList.count) entries); code=\(code)")
                 if !queue.isEmpty { kickDrain() } // records arrived mid-flight
@@ -165,7 +166,7 @@ extension SyaiTelemetryService {
                 // Business-code rejection is terminal for the batch; drop rather than spin.
                 logger.error("glucose upload rejected code=\(code); dropping \(batch.count) record(s)")
                 queue.removeFirst(batch.count)
-                persistQueue(queue)
+                persistQueue(queue, batch.count > 1)
                 consecutiveFailures = 0
             }
         } catch {
@@ -211,7 +212,7 @@ extension SyaiTelemetryService {
 
     private func handleTransportFailure() {
         consecutiveFailures += 1
-        persistQueue(queue) // spill so a kill doesn't lose the backlog
+        persistQueue(queue, true) // spill so a kill doesn't lose the backlog
         scheduleRetry()
     }
 

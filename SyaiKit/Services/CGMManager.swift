@@ -92,6 +92,13 @@ public final class SyaiCGMManager: CGMManager, @unchecked Sendable {
         didSet { if hasSensorIssue != oldValue { notifyStateObservers() } }
     }
 
+    /// Live records since the state was last saved.
+    var unsavedRecords = 0
+
+    /// False until the first live record. Until then, the restored reading
+    /// time can be a few minutes behind the last one received.
+    var hasReadingSinceLaunch = false
+
     /// Client-side data-plausibility engine. Lives manager-side so streaks survive
     /// BLE reconnects; only the latched `broken` verdict is persisted.
     var plausibilityGuard = SyaiPlausibilityGuard()
@@ -174,6 +181,8 @@ public final class SyaiCGMManager: CGMManager, @unchecked Sendable {
             activatedAt: state.activatedAt,
             sensorAge: sensorAgeReading,
             latestReadingAt: state.latestReadingTimestamp,
+            signalLostAfter: SyaiSensorLifecycle.signalLostThreshold
+                + (hasReadingSinceLaunch ? 0 : Self.maxUnsavedInterval),
             hasLiveMonitor: hasLiveLink,
             reportedFault: state.sensorFault,
             activeDuration: state.activeDuration,
@@ -290,7 +299,7 @@ public final class SyaiCGMManager: CGMManager, @unchecked Sendable {
         recentSamplesLock.unlock()
         var updated = state
         updated.recentSamples = persistedPrefix
-        setState(updated)
+        setState(updated, save: false)
     }
 
     @MainActor func recordForwardingOutcome(forSequence sequence: UInt16, wasForwarded: Bool, skipReason: String?) {
@@ -305,7 +314,7 @@ public final class SyaiCGMManager: CGMManager, @unchecked Sendable {
         recentSamplesLock.unlock()
         var s = state
         s.recentSamples = persistedPrefix
-        setState(s)
+        setState(s, save: false)
     }
 
     @MainActor public func applyCalibration(_ calibration: Calibration) {
@@ -408,14 +417,20 @@ public final class SyaiCGMManager: CGMManager, @unchecked Sendable {
         SyaiSensorHistoryStore.save(state.sensors.records)
     }
 
-    @MainActor func setState(_ newState: CGMManagerState) {
+    /// `save: false` is for readings, which backfill can fetch again after a
+    /// relaunch. They are saved every five minutes, or with the next save.
+    @MainActor func setState(_ newState: CGMManagerState, save: Bool = true) {
+        let save = save || newState.sensors != state.sensors
         if newState.sensors.records != state.sensors.records {
             SyaiSensorHistoryStore.save(newState.sensors.records)
         }
         state = newState
-        delegateQueue?.async { [weak self] in
-            guard let self else { return }
-            self.cgmManagerDelegate?.cgmManagerDidUpdateState(self)
+        if save {
+            unsavedRecords = 0
+            delegateQueue?.async { [weak self] in
+                guard let self else { return }
+                self.cgmManagerDelegate?.cgmManagerDidUpdateState(self)
+            }
         }
         notifyStateObservers()
     }

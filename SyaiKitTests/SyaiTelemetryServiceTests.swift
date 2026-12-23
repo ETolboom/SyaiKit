@@ -136,6 +136,7 @@ final class SyaiTelemetryServiceTests: XCTestCase {
         restoredQueue: [SyaiUploadRecord] = [],
         sends: SendStub = SendStub(),
         persisted: LockedBox<[SyaiUploadRecord]> = LockedBox([]),
+        savedNow: LockedBox<[[UInt16]]> = LockedBox([]),
         persistedIds: LockedBox<Int?> = LockedBox(nil),
         fetchId: (@Sendable(String) async throws -> Int?)? = nil,
         connSends: ConnStateStub = ConnStateStub(),
@@ -149,7 +150,10 @@ final class SyaiTelemetryServiceTests: XCTestCase {
             client: SyaiEnvelopedClient(backend: .syaiTemplate),
             restoredQueue: restoredQueue,
             tier: { tier.value },
-            persistQueue: { persisted.value = $0 },
+            persistQueue: { records, saveNow in
+                persisted.value = records
+                if saveNow { savedNow.value.append(records.map(\.frontIdx)) }
+            },
             sensorContext: { context.value },
             accountContext: { account.value },
             onSessionRotated: { _, _ in },
@@ -437,6 +441,32 @@ final class SyaiTelemetryServiceTests: XCTestCase {
         XCTAssertFalse(resent)
         let pending = await service.pendingCount
         XCTAssertEqual(pending, 6)
+    }
+
+    /// While uploads work, the queue is saved with the readings. A backlog is saved on its own.
+    func testOnlyABacklogIsSavedRightAway() async {
+        let sends = SendStub()
+        let savedNow: LockedBox<[[UInt16]]> = LockedBox([])
+        let service = makeService(sends: sends, savedNow: savedNow)
+        for index: UInt16 in 1 ... 5 {
+            await service.enqueue(rec(index))
+            let sent = await waitUntil { await service.pendingCount == 0 }
+            XCTAssertTrue(sent)
+        }
+        XCTAssertEqual(savedNow.value, [])
+
+        sends.setResult(.failure(StubTransportError()))
+        await service.enqueue(rec(6))
+        let failed = await waitUntil { await service.retryTask != nil }
+        XCTAssertTrue(failed)
+        for index: UInt16 in 7 ... 11 { await service.enqueue(rec(index)) }
+        XCTAssertEqual(savedNow.value, [[6], [6, 7, 8, 9, 10]])
+
+        sends.setResult(.success("OK"))
+        await service.kickDrain()
+        let sent = await waitUntil { await service.pendingCount == 0 }
+        XCTAssertTrue(sent)
+        XCTAssertEqual(savedNow.value.last, [])
     }
 
     /// Steady state: a single-record upload keeps the record's OWN receipt

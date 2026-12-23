@@ -53,7 +53,8 @@ public actor SyaiTelemetryService {
 
     private let client: SyaiEnvelopedClient
     let tier: @Sendable() -> SyaiTelemetryTier
-    let persistQueue: @Sendable([SyaiUploadRecord]) -> Void
+    /// Hands over the queue. The flag asks to save it right away rather than with the next readings.
+    let persistQueue: @Sendable([SyaiUploadRecord], Bool) -> Void
     let sensorContext: @Sendable() -> SensorContext?
     let accountContext: @Sendable() -> AccountContext?
     private let onSessionRotated: @Sendable(SyaiCredentials, String?) -> Void
@@ -77,7 +78,7 @@ public actor SyaiTelemetryService {
         client: SyaiEnvelopedClient,
         restoredQueue: [SyaiUploadRecord] = [],
         tier: @escaping @Sendable() -> SyaiTelemetryTier,
-        persistQueue: @escaping @Sendable([SyaiUploadRecord]) -> Void,
+        persistQueue: @escaping @Sendable([SyaiUploadRecord], Bool) -> Void,
         sensorContext: @escaping @Sendable() -> SensorContext?,
         accountContext: @escaping @Sendable() -> AccountContext?,
         onSessionRotated: @escaping @Sendable(SyaiCredentials, String?) -> Void,
@@ -152,7 +153,7 @@ public actor SyaiTelemetryService {
             retryTask = nil
             queue.removeAll()
             consecutiveFailures = 0
-            persistQueue(queue)
+            persistQueue(queue, true)
         }
         // Events span both tiers (`cgm_state` carries glucose, the rest do not), so any step down
         // drops the whole buffer rather than sorting best-effort analytics.
@@ -174,7 +175,7 @@ public actor SyaiTelemetryService {
         forgetRecentRecords()
         eventBuffer.removeAll()
         eventDiffAnchorMs = nil
-        persistQueue(queue)
+        persistQueue(queue, true)
     }
 
     /// Re-persist any token rotation and account-lockout state after every network
