@@ -170,7 +170,7 @@ public struct SyaiV16FrameParsing: SyaiFrameParsing {
 }
 
 /// V1.5 framed record: `[00 00] ‖ index(2 LE) ‖ d(8)`. Windows over `d`,
-/// ported from JugglucoNG's confirmed V1.5 parser:
+/// as documented by JugglucoNG (https://github.com/ctqvva/JugglucoNG):
 ///
 ///   - `V0 = current`     = `LE16(d[4:6])`
 ///   - `V2 = runSec`      = `(d[1] << 16) | (d[3] << 8) | d[2]`

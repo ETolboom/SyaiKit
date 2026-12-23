@@ -376,7 +376,7 @@ public final class SyaiSensorMonitor: @unchecked Sendable {
         return (Self.classifyTrend(rate: rate), rate)
     }
 
-    private static func classifyTrend(rate: Double) -> GlucoseSample.Trend {
+    static func classifyTrend(rate: Double) -> GlucoseSample.Trend {
         if rate <= -3 { return .fallingQuickly }
         if rate <= -2 { return .falling }
         if rate < 2 { return .stable }

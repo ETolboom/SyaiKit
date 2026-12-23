@@ -64,7 +64,7 @@ public extension SyaiCGMManager {
         logger.debug("attach outcome: mac=\(SyaiRedact.mac(outcome.mac)) peripheral=\(outcome.peripheralID.uuidString)")
         var newState = state
         newState.resetSensorSession()
-        plausibilityGuard = SyaiPlausibilityGuard()
+        resetReadings()
         newState.sensors.adopt(
             outcome.deviceInfo, keyGroup: outcome.keyGroup,
             peripheralID: outcome.peripheralID, activatedAt: outcome.activatedAt

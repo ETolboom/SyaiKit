@@ -83,6 +83,15 @@ public final class SyaiCGMManager: CGMManager, @unchecked Sendable {
     var pendingBackfillFrom: UInt16?
     var pendingBackfillSamples: [NewGlucoseSample] = []
 
+    /// Decides each 5-minute point from `recentSamples`.
+    var spikeFilter = SyaiSpikeFilter()
+
+    /// The newest live point was held back because the sensor's data can't be
+    /// trusted. Cleared by the next live point that goes out.
+    public internal(set) var hasSensorIssue = false {
+        didSet { if hasSensorIssue != oldValue { notifyStateObservers() } }
+    }
+
     /// Client-side data-plausibility engine. Lives manager-side so streaks survive
     /// BLE reconnects; only the latched `broken` verdict is persisted.
     var plausibilityGuard = SyaiPlausibilityGuard()
@@ -260,6 +269,14 @@ public final class SyaiCGMManager: CGMManager, @unchecked Sendable {
 
     @MainActor func recordSample(_ sample: GlucoseSample) {
         recentSamplesLock.lock()
+        // Backfill can deliver a record again, for example after a relaunch.
+        // The sequence restarts with a new sensor, so the date must agree too.
+        if _recentSamples.contains(where: {
+            $0.sequence == sample.sequence && abs($0.date.timeIntervalSince(sample.date)) < 30
+        }) {
+            recentSamplesLock.unlock()
+            return
+        }
         // Newest-first by the reading's own timestamp, not by arrival: a
         // backfilled record is always ingested after the newer live sample that
         // triggered the request, so inserting by arrival would list it above
@@ -307,10 +324,7 @@ public final class SyaiCGMManager: CGMManager, @unchecked Sendable {
             stopSimulation()
         #endif
         isReconnecting = false
-        recentSamples = []
-        plausibilityGuard = SyaiPlausibilityGuard()
-        pendingBackfillFrom = nil
-        pendingBackfillSamples = []
+        resetReadings()
         if let mac = state.mac {
             let event = PersistedCgmEvent(date: Date(), type: .sensorEnd, deviceIdentifier: mac)
             delegateQueue?.async { [weak self] in
@@ -324,6 +338,17 @@ public final class SyaiCGMManager: CGMManager, @unchecked Sendable {
         if let service = telemetryService {
             Task { await service.clearQueue() }
         }
+    }
+
+    /// Forgets everything derived from the previous sensor's readings. Its
+    /// sequence numbers overlap with the next sensor's.
+    @MainActor func resetReadings() {
+        recentSamples = []
+        plausibilityGuard = SyaiPlausibilityGuard()
+        spikeFilter = SyaiSpikeFilter()
+        hasSensorIssue = false
+        pendingBackfillFrom = nil
+        pendingBackfillSamples = []
     }
 
     @MainActor private func clearState() {

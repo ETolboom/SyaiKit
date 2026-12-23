@@ -1,6 +1,6 @@
 # SyaiKit
 
-Trio/Loop CGM Driver for Syai Ultra.
+Trio CGM driver for Syai Ultra.
 
 **Currently Supported Models:**
 
@@ -63,6 +63,13 @@ not both:
 ## More Information
 
 For more information please join the Trio Discord: https://discord.triodocs.org/
+
+## Acknowledgements
+
+The V1.5 record layout was learned from
+[JugglucoNG](https://github.com/ctqvva/JugglucoNG), an Android app based on
+[Juggluco](https://github.com/j-kaltes/Juggluco). SyaiKit uses its description
+of the protocol, not its code. Thank you to both projects.
 
 ## Position and disclaimer
 
