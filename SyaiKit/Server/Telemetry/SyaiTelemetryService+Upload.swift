@@ -208,6 +208,11 @@ public extension SyaiEnvelopedClient {
     /// Lives under a different path base (`cgm/security/data/collect`) than every other call
     /// (`cgm/security/app/server`), so it uses an absolute URL; routing through `envelopedPOST(path:)`
     /// would wrongly prepend the app/server prefix and 404.
+    ///
+    /// Known gap (TODO ru-v15): this URL is pinned to the global host while the cipher session is
+    /// regional, and field uploads on the RU tenant return HTTP 401 (`AuthFailed_TokenInvalid`).
+    /// Tracked in the upload issue; make the URL regional or confirm cross-host acceptance before
+    /// relying on uploads.
     private static let uploadGlucoseURL = URL(
         string: "https://api.syai.com/cgm/security/data/collect/collect/glucose/v2"
     )!
@@ -237,6 +242,11 @@ public extension SyaiEnvelopedClient {
 
     /// GET `device/authInfo`. Enveloped body is `{mac, sign}` (`sign`, not `signature`), signed
     /// with the sandwiched-key md5 (`SyaiBackend.signAuthInfo`), and carries the `productModel` header.
+    ///
+    /// The CGM-prefixed path is correct: the official SDK composes `/cgm/security/app/server/` +
+    /// `/device/authInfo` exactly like this. Not yet exercised by the RU logs (uploads were off),
+    /// so it is the first call to confirm when forwarding is enabled; a 404 here would mean the
+    /// tenant lacks the controller, not that the URL is malformed.
     func authInfo(mac: String) async throws -> SyaiAuthInfo {
         guard backend.isConfigured else { throw TransportError.notConfigured }
         try await ensureAccessToken() // gated call: needs a live Authorization token
