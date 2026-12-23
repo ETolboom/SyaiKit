@@ -629,6 +629,35 @@ final class SyaiTelemetryServiceTests: XCTestCase {
         XCTAssertTrue(v461)
     }
 
+    /// A missing endpoint is expected and logged as debug; any other failure stays a warning.
+    func testReportConnStateLogsMissingEndpointAsDebug() async {
+        let lines = LockedBox<[SyaiLogSink.Level]>([])
+        SyaiLogSink.shared.attach(owner: self) { _, level, message in
+            if message.contains("conn-state") { lines.value.append(level) }
+        }
+        defer { SyaiLogSink.shared.detach(owner: self) }
+        lines.value = [] // attaching hands over lines from earlier tests
+
+        let connSends = ConnStateStub()
+        let service = makeService(connSends: connSends)
+        connSends.setError(SyaiEnvelopedClient.TransportError.http(404, body: ""))
+        await service.reportConnState(connected: true)
+        let missing = await waitUntil { lines.value == [.debug] }
+        XCTAssertTrue(missing)
+
+        connSends.setError(SyaiEnvelopedClient.TransportError.http(500, body: ""))
+        await service.reportConnState(connected: true)
+        let failed = await waitUntil { lines.value == [.debug, .warning] }
+        XCTAssertTrue(failed)
+    }
+
+    func testOnlyTheConnStateNotFoundIsExpected() {
+        let path = "device/updateDeviceConnState"
+        XCTAssertTrue(SyaiEnvelopedClient.isExpectedNotFound(path: path, status: 404))
+        XCTAssertFalse(SyaiEnvelopedClient.isExpectedNotFound(path: path, status: 401))
+        XCTAssertFalse(SyaiEnvelopedClient.isExpectedNotFound(path: "device/authInfo", status: 404))
+    }
+
     /// A record matching the captured `cgm_state` exemplar: runSec 62,
     /// frontIdx 0, raw current 32739, temp 31.85, 17.3 mmol/L — so
     /// `monitorTime` = 1785344459355 + 62*1000 = 1785344521355 against the
