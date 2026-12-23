@@ -141,7 +141,7 @@ final class SyaiBackfillChunkSizeTests: XCTestCase {
     func testChunkFitsOneNotifyPacket() {
         let packetBytes = 176
         let usable = packetBytes - SyaiFrameCipher.headerWidth
-        for version in ["V1.6", "V1.7"] {
+        for version in ["V1.5", "V1.6", "V1.7"] {
             let recLen = SyaiFrameCipher.recordLength(parseVersion: version)
             let chunk = Int(SyaiCGMManager.maxBackfillRequestCount(parseVersion: version))
             XCTAssertLessThanOrEqual(
@@ -152,6 +152,7 @@ final class SyaiBackfillChunkSizeTests: XCTestCase {
     }
 
     func testMatchesTheRecordCountsSeenOnTheWire() {
+        XCTAssertEqual(SyaiCGMManager.maxBackfillRequestCount(parseVersion: "V1.5"), 18)
         XCTAssertEqual(SyaiCGMManager.maxBackfillRequestCount(parseVersion: "V1.7"), 18)
         XCTAssertEqual(SyaiCGMManager.maxBackfillRequestCount(parseVersion: "V1.6"), 20)
     }
@@ -159,7 +160,7 @@ final class SyaiBackfillChunkSizeTests: XCTestCase {
     /// An unknown version must not silently get V1.6's larger chunk: 9-byte
     /// records are the safe assumption for anything we can't identify.
     func testUnknownVersionIsNotGivenTheLargerChunk() {
-        let unknown = SyaiCGMManager.maxBackfillRequestCount(parseVersion: "V1.5")
+        let unknown = SyaiCGMManager.maxBackfillRequestCount(parseVersion: "unknown")
         XCTAssertLessThanOrEqual(
             Int(unknown) * 9, 176 - SyaiFrameCipher.headerWidth,
             "an unidentified sensor must still fit one packet at the larger record width"

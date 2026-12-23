@@ -366,7 +366,10 @@ extension SyaiCGMManager {
         // both look identical from here. `pendingBackfillFrom` only carries the
         // tail of a gap too wide for one request; otherwise the ingest
         // watermark is the newest record we hold.
-        guard let have = pendingBackfillFrom ?? state.lastGridSequence else { return }
+        guard let have = pendingBackfillFrom ?? state.lastGridSequence else {
+            logger.debug("backfill: skipped, no grid watermark (seq=\(newest))")
+            return
+        }
         pendingBackfillFrom = nil
         guard let monitor else {
             logger.debug("backfill: skipped, no live monitor (have=\(have), seq=\(newest))")
