@@ -205,23 +205,12 @@ public extension SyaiEnvelopedClient {
     /// Returns the envelope `code` (defaults to "OK" when absent). The `data:1` payload is an
     /// opaque success ack, not an accepted count.
     ///
-    /// Lives under a different path base (`cgm/security/data/collect`) than every other call
-    /// (`cgm/security/app/server`), so it uses an absolute URL; routing through `envelopedPOST(path:)`
-    /// would wrongly prepend the app/server prefix and 404.
-    ///
-    /// Known gap (TODO ru-v15): this URL is pinned to the global host while the cipher session is
-    /// regional, and field uploads on the RU tenant return HTTP 401 (`AuthFailed_TokenInvalid`).
-    /// Tracked in the upload issue; make the URL regional or confirm cross-host acceptance before
-    /// relying on uploads.
-    private static let uploadGlucoseURL = URL(
-        string: "https://api.syai.com/cgm/security/data/collect/collect/glucose/v2"
-    )!
-
+    /// Sent to the account's own region: other hosts don't know its token and answer HTTP 401.
     func uploadGlucose(_ body: [String: Any]) async throws -> String {
         guard backend.isConfigured else { throw TransportError.notConfigured }
         try await ensureAccessToken() // gated call: needs a live Authorization token
         let data = try await envelopedPOST(
-            url: Self.uploadGlucoseURL,
+            url: backend.glucoseUploadURL,
             bodyJSON: try JSONSerialization.data(withJSONObject: body),
             extraHeaders: [:], includeProductModel: false, authed: true
         )

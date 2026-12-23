@@ -155,13 +155,8 @@ extension SyaiTelemetryService {
 }
 
 extension SyaiEnvelopedClient {
-    /// Event-tracking endpoint on its own host (`tracking.syai.com`), reusing the same
-    /// AES-GCM session negotiated with `api.syai.com`.
-    private static let eventTrackingURL = URL(
-        string: "https://tracking.syai.com/ab-event/data/collect/security/eventTracking/batchStoreEventTracking"
-    )!
-
-    /// `POST tracking.syai.com/…/batchStoreEventTracking`. Two deviations: plaintext body is a
+    /// `POST …/batchStoreEventTracking` on the account's region, reusing the session negotiated
+    /// with its API host. Two deviations: plaintext body is a
     /// top-level JSON array (not an object), and the response carries no application data, so it
     /// is deliberately not parsed (transport-200 is success).
     public func batchStoreEventTracking(_ events: [[String: Any]]) async throws {
@@ -169,7 +164,7 @@ extension SyaiEnvelopedClient {
         try await ensureAccessToken() // gated call: needs a live Authorization token
         let bodyJSON = try JSONSerialization.data(withJSONObject: events)
         _ = try await envelopedPOST(
-            url: Self.eventTrackingURL,
+            url: backend.eventTrackingURL,
             bodyJSON: bodyJSON,
             extraHeaders: [:],
             includeProductModel: false,
