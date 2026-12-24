@@ -144,8 +144,9 @@ public final class SyaiPairingService {
     /// straight to step 3 instead of trying to activate the sensor again.
     public func activate(
         preselectedIdentity: SyaiSensorIdentity? = nil,
+        extendSensor: Bool = false,
         pendingBind: (@Sendable(String) -> SyaiPendingBind?)? = nil,
-        onActivated: (@Sendable(SyaiPendingBind) -> Void)? = nil,
+        onActivated: (@Sendable(SyaiPendingBind) async -> Void)? = nil,
         onStage: @Sendable @escaping (Stage) -> Void = { _ in }
     ) async throws -> AttachOutcome {
         logger.info("pairing start app=\(SyaiDiagnostics.appVersionStamp) verbose=\(SyaiDiagnostics.verboseBLELogging)")
@@ -165,12 +166,24 @@ public final class SyaiPairingService {
         let identity = try await resolveIdentity(knownIdentity: preselectedIdentity, onStage: onStage)
         pairMAC = identity.mac
 
-        let pending: SyaiPendingBind
+        var pending: SyaiPendingBind
         var expectedCoefficients: [Double]?
         var activationPeripheralID: UUID?
-        if let resumed = pendingBind?(identity.mac) {
-            logger.info("resuming pairing for \(SyaiRedact.mac(identity.mac)): sensor already activated, going straight to the bind")
-            pending = resumed
+        let provider = calibrationProvider
+        let resumed = pendingBind?(identity.mac)
+        if let resumed {
+            logger.info("resuming pairing for \(SyaiRedact.mac(identity.mac))")
+            if resumed.preparationPeripheral != nil, !extendSensor {
+                onStage(.activating)
+                activationPeripheralID = resumed.preparationPeripheral
+                pending = try await Self.resumeWithFactoryDuration(resumed, onActivated: onActivated) { beforeStart in
+                    _ = try await self.sensorKit.activateRemotely(identity: identity, resuming: resumed, beforeStart: beforeStart) { authDev, authFlag in
+                        try await provider.authorizeActivation(mac: identity.mac, authDev: authDev, authFlag: authFlag)
+                    }
+                }
+            } else {
+                pending = resumed
+            }
         } else {
             onStage(.resolvingCalibration)
             let validation: SyaiSensorValidation
@@ -191,34 +204,35 @@ public final class SyaiPairingService {
                 throw Failure.underlying("Could not check this sensor with Syai: \(detail)")
             }
             expectedCoefficients = validation.coefficients
+            let warmup = validation.preheatDuration ?? 0
+            logger.info("Validation warmup: \(warmup)s")
 
             onStage(.bleSearching)
             onStage(.handshaking)
             onStage(.activating)
-            let provider = calibrationProvider
             var activateAttemptedAt: Date?
             var attempt = 0
             var outcome: SyaiBLE.RemoteActivationOutcome?
             while outcome == nil {
                 attempt += 1
                 do {
-                    outcome = try await sensorKit.activateRemotely(identity: identity) { authDev, authFlag in
+                    outcome = try await sensorKit.activateRemotely(identity: identity, prepareOnly: extendSensor) { authDev, authFlag in
                         try await provider.authorizeActivation(mac: identity.mac, authDev: authDev, authFlag: authFlag)
                     }
                 } catch {
                     if let transport = error as? SyaiEnvelopedClient.TransportError, transport.isAccountLoggedInElsewhere {
                         throw Failure.accountLoggedOutElsewhere
                     }
-                    if case SyaiActivationSequence.ActivationError.interrupted(at: .activate, _) = error {
+                    if case SyaiActivationSequence.ActivationError.interrupted(at: .activate, _) = error, activateAttemptedAt == nil {
                         // The activate command may have landed; the cmd gate on the next attempt tells.
-                        activateAttemptedAt = activateAttemptedAt ?? Date()
+                        let attempted = Date()
+                        activateAttemptedAt = attempted
+                        await onActivated?(SyaiPendingBind(
+                            mac: identity.mac, deviceVersion: validation.deviceVersion, activatedAt: attempted,
+                            preheatDuration: warmup
+                        ))
                     }
                     guard Self.isRetryableActivationFailure(error), attempt < Self.maxActivationAttempts else {
-                        if let activateAttemptedAt {
-                            onActivated?(SyaiPendingBind(
-                                mac: identity.mac, deviceVersion: validation.deviceVersion, activatedAt: activateAttemptedAt
-                            ))
-                        }
                         if let failure = error as? Failure { throw failure }
                         throw Failure.underlying("Activation failed: \(error.localizedDescription)")
                     }
@@ -227,7 +241,8 @@ public final class SyaiPairingService {
                 }
             }
             guard let outcome else { throw Failure.underlying("Activation failed.") }
-            if !outcome.didActivate, activateAttemptedAt == nil {
+            let alreadyActive = !outcome.didActivate && !outcome.needsPreparation && activateAttemptedAt == nil
+            if alreadyActive {
                 logger.warning("sensor was already activated before this attempt; binding with the current time as its start")
             }
             activationPeripheralID = outcome.peripheralID
@@ -237,8 +252,43 @@ public final class SyaiPairingService {
             // Started on this attempt → now; already active after an interrupted
             // activate write on an earlier attempt → that write's time.
             let activatedAt = outcome.didActivate ? Date() : (activateAttemptedAt ?? Date())
-            pending = SyaiPendingBind(mac: identity.mac, deviceVersion: deviceVersion, activatedAt: activatedAt)
-            onActivated?(pending)
+            pending = SyaiPendingBind(mac: identity.mac,
+                                      deviceVersion: outcome.needsPreparation ? outcome.firmwareVersion : deviceVersion,
+                                      activatedAt: activatedAt,
+                                      preparationPeripheral: outcome.needsPreparation ? outcome.peripheralID : nil,
+                                      preheatDuration: alreadyActive ? nil : warmup)
+            await onActivated?(pending)
+        }
+
+        if let peripheral = pending.preparationPeripheral {
+            onStage(.activating)
+            let materials = try await Self.preparationMaterials(for: identity.mac) {
+                guard resumed != nil else { return nil }
+                return try await self.boundSensorLookup?.boundSensor()
+            } bind: {
+                try await binder.bindForPreparation(mac: identity.mac, firmware: pending.deviceVersion)
+            }
+            if let expectedCoefficients, !Self.coefficientsMatch(expectedCoefficients, materials.deviceInfo.coefficients) {
+                throw Failure.calibrationMismatch
+            }
+            expectedCoefficients = materials.deviceInfo.coefficients
+            let preparationWarmup = materials.deviceInfo.preheatDuration
+            logger.info("Preparation warmup: \(preparationWarmup)s")
+            if pending.keepLongerWarmup(preparationWarmup) {
+                await onActivated?(pending)
+            }
+            let preparation = pending
+            let duration = try await sensorKit.activateExtended(preparation, materials: materials) { seconds in
+                pending = SyaiPendingBind(mac: preparation.mac, deviceVersion: preparation.deviceVersion, activatedAt: Date(),
+                                          preparationPeripheral: peripheral, acceptedDuration: seconds,
+                                          preheatDuration: preparation.preheatDuration)
+                await onActivated?(pending)
+            }
+            activationPeripheralID = peripheral
+            pending = SyaiPendingBind(mac: identity.mac, deviceVersion: Self.deviceVersion(fromFirmware: pending.deviceVersion),
+                                      activatedAt: pending.activatedAt, acceptedDuration: duration ?? pending.acceptedDuration,
+                                      preheatDuration: pending.preheatDuration)
+            await onActivated?(pending)
         }
 
         onStage(.binding)
@@ -246,19 +296,69 @@ public final class SyaiPairingService {
             pending, binder: binder, expectedCoefficients: expectedCoefficients
         )
 
+        var deviceInfo = provisioning.deviceInfo
+        pending.applyWarmup(to: &deviceInfo, logger: logger)
+        if pending.keepLongerWarmup(provisioning.deviceInfo.preheatDuration) {
+            await onActivated?(pending)
+        }
         let session = try await connect(
             identity: identity, keyGroup: provisioning.keyGroup,
             expectedPeripheralID: activationPeripheralID, onStage: onStage
         )
 
+        if let duration = pending.acceptedDuration { deviceInfo.activeDuration = duration }
         pairSucceeded = true
         return makeOutcome(
             mac: identity.mac,
             session: session,
-            deviceInfo: provisioning.deviceInfo,
+            deviceInfo: deviceInfo,
             activatedAt: pending.activatedAt,
             methodBlob: methodBlob
         )
+    }
+
+    static func preparationMaterials(
+        for mac: String,
+        lookup: () async throws -> SyaiBoundSensor?,
+        bind: () async throws -> SyaiProvisioning
+    ) async throws -> SyaiProvisioning {
+        do {
+            if let bound = try await lookup(), bound.mac.caseInsensitiveCompare(mac) == .orderedSame {
+                return SyaiProvisioning(deviceInfo: bound.deviceInfo, keyGroup: bound.keyGroup)
+            }
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as URLError where error.code == .cancelled {
+            throw error
+        } catch SyaiEnvelopedClient.TransportError.accountLockedOutElsewhere {
+            throw Failure.accountLoggedOutElsewhere
+        } catch let error as SyaiEnvelopedClient.TransportError where error.isAccountLoggedInElsewhere {
+            throw Failure.accountLoggedOutElsewhere
+        } catch {
+            // The preparation bind can also supply the sensor record.
+        }
+        try Task.checkCancellation()
+        return try await bind()
+    }
+
+    static func resumeWithFactoryDuration(
+        _ preparation: SyaiPendingBind,
+        onActivated: (@Sendable(SyaiPendingBind) async -> Void)?,
+        activate: (_ beforeStart: () async -> Void) async throws -> Void
+    ) async throws -> SyaiPendingBind {
+        var pending = preparation
+        try await activate {
+            // Keep the checkpoint in case the start reply is lost.
+            pending = SyaiPendingBind(mac: preparation.mac, deviceVersion: preparation.deviceVersion,
+                                      activatedAt: Date(), preparationPeripheral: preparation.preparationPeripheral,
+                                      preheatDuration: preparation.preheatDuration)
+            await onActivated?(pending)
+        }
+        let started = SyaiPendingBind(mac: pending.mac, deviceVersion: deviceVersion(fromFirmware: pending.deviceVersion),
+                                      activatedAt: pending.activatedAt, acceptedDuration: pending.acceptedDuration,
+                                      preheatDuration: pending.preheatDuration)
+        await onActivated?(started)
+        return started
     }
 
     /// Binds the activated sensor and resolves its own record: the bind

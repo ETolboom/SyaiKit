@@ -31,19 +31,27 @@ final class SyaiActivationSequenceTests: XCTestCase {
         var reads: [CBUUID] = []
         var cmdStateOnRead: Int = 0
         var cmdReadPayload: Data?
+        var wearReadback: Data?
         var readError: Error?
+        var writeError: Error?
+        var activateOnCommand = false
         /// Fail the write to this characteristic, as a dropped link would.
         var failWriteTo: CBUUID?
 
         func read(_ characteristic: CBUUID) async throws -> Data {
             reads.append(characteristic)
             if let readError { throw readError }
+            if characteristic == SyaiGATT.activeDuration {
+                guard let wearReadback else { throw SyaiBLEPeripheral.PeripheralError.characteristicNotFound(characteristic) }
+                return wearReadback
+            }
             return cmdReadPayload ?? Data([UInt8(cmdStateOnRead & 0xFF)])
         }
 
         func write(_ data: Data, to characteristic: CBUUID, withResponse: Bool) async throws {
             struct LinkDropped: Error {}
-            if characteristic == failWriteTo { throw LinkDropped() }
+            if characteristic == failWriteTo { throw writeError ?? LinkDropped() }
+            if activateOnCommand && characteristic == SyaiGATT.cmd { cmdStateOnRead = 3 }
             writes.append(Write(characteristic: characteristic, data: data, withResponse: withResponse))
         }
 
@@ -68,6 +76,203 @@ final class SyaiActivationSequenceTests: XCTestCase {
             authHost: Data([0xA1]), authFlag: Data([0xF1]),
             coefficientFrame: coefficient, durationFrame: duration, activateFrame: activate
         )
+    }
+
+    private actor Checkpoints {
+        var saved: [SyaiPendingBind] = []
+        func append(_ pending: SyaiPendingBind) { saved.append(pending) }
+    }
+
+    func testFactoryFallbackKeepsPreparationUntilStart() async throws {
+        let sensor = RecordingTransport()
+        let saved = Checkpoints()
+        let original = SyaiPendingBind(mac: "TEST", deviceVersion: "V1.7", activatedAt: .distantPast,
+                                       preparationPeripheral: sensor.peripheralID, acceptedDuration: 2592000,
+                                       preheatDuration: 1800)
+        sensor.failWriteTo = SyaiGATT.activeDuration
+        func resume(_ pending: SyaiPendingBind) async throws -> SyaiPendingBind {
+            try await SyaiPairingService.resumeWithFactoryDuration(pending, onActivated: { await saved.append($0) }) { beforeStart in
+                try await SyaiActivationSequence.run(transport: sensor, activation: self.activation(), beforeStart: beforeStart)
+            }
+        }
+        do {
+            _ = try await resume(original)
+            XCTFail("Expected duration failure")
+        } catch SyaiActivationSequence.ActivationError.interrupted(at: .duration, _) {}
+        let beforeStart = await saved.saved
+        XCTAssertTrue(beforeStart.isEmpty)
+
+        sensor.failWriteTo = SyaiGATT.cmd
+        do {
+            _ = try await resume(original)
+            XCTFail("Expected start failure")
+        } catch SyaiActivationSequence.ActivationError.interrupted(at: .activate, _) {}
+        let afterStart = await saved.saved
+        let attempted = try XCTUnwrap(afterStart.last)
+        XCTAssertEqual(attempted.preparationPeripheral, sensor.peripheralID)
+        XCTAssertGreaterThan(attempted.activatedAt, original.activatedAt)
+        XCTAssertNil(attempted.acceptedDuration)
+        XCTAssertEqual(attempted.preheatDuration, 1800)
+
+        sensor.failWriteTo = nil
+        let started = try await resume(attempted)
+        XCTAssertNil(started.preparationPeripheral)
+        XCTAssertNil(started.acceptedDuration)
+        XCTAssertEqual(started.preheatDuration, 1800)
+        XCTAssertEqual(sensor.writes.last?.data, activateFrame)
+        XCTAssertEqual(sensor.writes.last { $0.characteristic == SyaiGATT.activeDuration }?.data, durationFrame)
+    }
+
+    func testFactoryFallbackPreservesStartWhenAlreadyActive() async throws {
+        let original = SyaiPendingBind(mac: "TEST", deviceVersion: "E2(V1.7)", activatedAt: .distantPast,
+                                       preparationPeripheral: UUID(), acceptedDuration: 2592000)
+        let saved = Checkpoints()
+        let started = try await SyaiPairingService.resumeWithFactoryDuration(original, onActivated: { await saved.append($0) }) { _ in }
+        XCTAssertEqual(started.activatedAt, original.activatedAt)
+        XCTAssertEqual(started.acceptedDuration, original.acceptedDuration)
+        XCTAssertNil(started.preparationPeripheral)
+        let checkpoints = await saved.saved
+        XCTAssertEqual(checkpoints, [started])
+    }
+
+    func testExtendedWearCandidates() {
+        let day: UInt32 = 86400
+        let days = (15...30).reversed().map { UInt32($0) * day }
+        XCTAssertEqual(SyaiExtendedActivation.wearCandidates(rated: 15 * 86400), days)
+        XCTAssertEqual(SyaiExtendedActivation.wearCandidates(rated: 14 * 86400), days + [14 * day])
+        XCTAssertEqual(SyaiExtendedActivation.wearCandidates(rated: 35 * 86400), [35 * day] + days)
+        XCTAssertEqual(SyaiExtendedActivation.wearCandidates(rated: .nan), days)
+    }
+
+    func testExtendedActivationWritesWearTimeInSeconds() async throws {
+        let sensor = RecordingTransport()
+        sensor.activateOnCommand = true
+        let activation = try extendedActivation()
+        let key = Data(repeating: 1, count: 16)
+        let accepted = try await activation.attempt(on: sensor, sessionKey: key, seconds: 2592000,
+                                                   prepareFactorySettings: true) { XCTAssertEqual($0, 2592000) }
+        XCTAssertEqual(accepted, 2592000)
+        XCTAssertEqual(sensor.writes.map(\.characteristic), [
+            SyaiGATT.ctlDevice, SyaiGATT.activeDuration, SyaiGATT.currentTime, SyaiGATT.cmd
+        ])
+        XCTAssertEqual(sensor.writes[2].data, Data([0, 0, 0, 0]))
+        let duration = try AESECB().decryptECB(sensor.writes[1].data, key: key, padding: false)
+        XCTAssertEqual(duration, Data([0x00, 0x8d, 0x27]) + Data(repeating: 0, count: 13))
+    }
+
+    private func extendedActivation(firmware: String = "V1.7") throws -> SyaiExtendedActivation {
+        let info = DeviceInfo(mac: "TEST", serialNo: "", batchNo: "", deviceType: "", deviceVersion: firmware,
+                              coefficients: [1], k: 1, b: 0, produceTime: Date(), activeDuration: 1209600, preheatDuration: 0)
+        return try SyaiExtendedActivation(firmware: info.deviceVersion, info: info)
+    }
+
+    func testV18StartsWithoutFactoryKB() async throws {
+        let sensor = RecordingTransport()
+        sensor.activateOnCommand = true
+        let activation = try extendedActivation(firmware: "V1.8.SH2616")
+        _ = try await activation.attempt(on: sensor, sessionKey: Data(repeating: 1, count: 16),
+                                         seconds: 2592000, prepareFactorySettings: true) { _ in }
+        XCTAssertFalse(sensor.writes.contains { $0.characteristic == SyaiGATT.ctlDevice && $0.data.first == SyaiActivationFrame.opCalibration })
+        XCTAssertEqual(sensor.writes.last?.characteristic, SyaiGATT.cmd)
+    }
+
+    func testFactorySettingsMustMatchTheFirmwareVariant() {
+        let version = "E1.2.6(V1.7.SH2616.1)"
+        let firmware = version + ",STDRD"
+        for cloud in [firmware, version, "V1.7.SH2616.1", version + ",OTHER"] {
+            let info = DeviceInfo(mac: "TEST", serialNo: "", batchNo: "", deviceType: "", deviceVersion: cloud,
+                                  coefficients: [1], k: 1, b: 0, produceTime: Date(), activeDuration: 1209600, preheatDuration: 0)
+            if cloud.hasSuffix(",OTHER") {
+                XCTAssertThrowsError(try SyaiExtendedActivation(firmware: firmware, info: info))
+            } else {
+                XCTAssertNoThrow(try SyaiExtendedActivation(firmware: firmware, info: info))
+            }
+        }
+    }
+
+    func testResumedActiveSensorUsesReadbackWithoutWrites() async throws {
+        let sensor = RecordingTransport()
+        sensor.cmdStateOnRead = 3
+        let activation = try extendedActivation()
+        let seconds: UInt32 = 27 * 86_400
+        let plain = SyaiActivationFrame.activeDurationPayload(seconds: seconds)
+        let key = Data(repeating: 1, count: 16)
+        let encrypted = try AESECB().encryptECB(SyaiActivationFrame.zeroPadToBlock(plain), key: key, padding: false)
+        for (readback, expected) in [(plain, Double(seconds)), (encrypted, Double(seconds)), (nil, nil), (Data([0]), nil)] {
+            sensor.wearReadback = readback
+            let result = try await activation.attempt(on: sensor, sessionKey: key, seconds: 2592000,
+                                                      prepareFactorySettings: true) { _ in XCTFail("already started") }
+            XCTAssertEqual(result, expected)
+        }
+        XCTAssertTrue(sensor.writes.isEmpty)
+    }
+
+    func testWritePermissionAndAuthenticationErrorsDoNotTriggerDurationRetries() {
+        for code in [CBATTError.Code.writeNotPermitted, .insufficientAuthentication, .insufficientEncryption,
+                     .insufficientAuthorization, .invalidAttributeValueLength] {
+            let error = NSError(domain: CBATTErrorDomain, code: code.rawValue)
+            guard case .writeFailed = SyaiBLEPeripheral.PeripheralError.writeError(error) else {
+                return XCTFail("Unexpected duration retry for ATT error \(code)")
+            }
+        }
+    }
+
+    func testDurationRetrySkipsFactoryWritesAndUsesNewKey() async throws {
+        let activation = try extendedActivation()
+        let first = RecordingTransport()
+        first.failWriteTo = SyaiGATT.activeDuration
+        first.writeError = SyaiBLEPeripheral.PeripheralError.writeRejected("rejected")
+        do {
+            _ = try await activation.attempt(on: first, sessionKey: Data(repeating: 1, count: 16), seconds: 2592000,
+                                             prepareFactorySettings: true) { _ in XCTFail("duration rejected") }
+            XCTFail("expected duration rejection")
+        } catch SyaiExtendedActivation.DurationRejected.bySensor {}
+        XCTAssertEqual(first.writes.map(\.characteristic), [SyaiGATT.ctlDevice])
+
+        let retry = RecordingTransport()
+        retry.activateOnCommand = true
+        let key = Data(repeating: 2, count: 16)
+        let seconds: UInt32 = 29 * 86_400
+        let result = try await activation.attempt(on: retry, sessionKey: key, seconds: seconds,
+                                                  prepareFactorySettings: false) { XCTAssertEqual($0, Double(seconds)) }
+        XCTAssertEqual(result, Double(seconds))
+        XCTAssertEqual(retry.writes.map(\.characteristic), [SyaiGATT.activeDuration, SyaiGATT.currentTime, SyaiGATT.cmd])
+        XCTAssertEqual(retry.writes[1].data, Data([0, 0, 0, 0]))
+        let plain = try AESECB().decryptECB(retry.writes[0].data, key: key, padding: false)
+        XCTAssertEqual(plain, SyaiActivationFrame.zeroPadToBlock(SyaiActivationFrame.activeDurationPayload(seconds: seconds)))
+    }
+
+    func testExtendedActivationStopsBeforeStartWhenRTCWriteFails() async throws {
+        let sensor = RecordingTransport()
+        sensor.failWriteTo = SyaiGATT.currentTime
+        sensor.writeError = SyaiBLEPeripheral.PeripheralError.timeout
+        let activation = try extendedActivation()
+        do {
+            _ = try await activation.attempt(on: sensor, sessionKey: Data(repeating: 1, count: 16),
+                                             seconds: 2592000, prepareFactorySettings: true) { _ in XCTFail("Unexpected start") }
+            XCTFail("Expected RTC failure")
+        } catch SyaiBLEPeripheral.PeripheralError.timeout {}
+        XCTAssertEqual(sensor.writes.map(\.characteristic), [SyaiGATT.ctlDevice, SyaiGATT.activeDuration])
+    }
+
+    func testMissingDurationUsesFactoryWearAndTimeoutAborts() async throws {
+        let activation = try extendedActivation()
+        let sensor = RecordingTransport()
+        sensor.failWriteTo = SyaiGATT.activeDuration
+        sensor.writeError = SyaiBLEPeripheral.PeripheralError.timeout
+        let key = Data(repeating: 1, count: 16)
+        do {
+            _ = try await activation.attempt(on: sensor, sessionKey: key, seconds: 2592000,
+                                             prepareFactorySettings: true) { _ in XCTFail("duration write timed out") }
+            XCTFail("expected timeout")
+        } catch SyaiBLEPeripheral.PeripheralError.timeout {}
+        XCTAssertFalse(sensor.writes.contains { $0.characteristic == SyaiGATT.cmd })
+
+        sensor.writeError = SyaiBLEPeripheral.PeripheralError.characteristicNotFound(SyaiGATT.activeDuration)
+        sensor.activateOnCommand = true
+        let result = try await activation.attempt(on: sensor, sessionKey: key, seconds: 2592000,
+                                                  prepareFactorySettings: true) { XCTAssertNil($0) }
+        XCTAssertNil(result)
     }
 
     func testWriteSetAndOrderMatchTheOfficialApp() async throws {

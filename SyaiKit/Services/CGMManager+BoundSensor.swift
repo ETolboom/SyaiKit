@@ -95,7 +95,12 @@ public extension SyaiCGMManager {
             }
         #endif
         guard let lookup = makeBoundSensorLookup() else { throw BoundSensorError.notConfigured }
-        return try await lookup.boundSensor()
+        let bound = try await lookup.boundSensor()
+        if let pending = state.sensors.pendingBind, (pending.preparationPeripheral != nil || pending.acceptedDuration != nil),
+           pending.mac.caseInsensitiveCompare(bound?.mac ?? "") == .orderedSame {
+            return nil
+        }
+        return bound
     }
 
     /// Takes over a sensor that is already activated and bound: no activation
@@ -119,8 +124,10 @@ public extension SyaiCGMManager {
         var newState = state
         newState.resetSensorSession()
         plausibilityGuard = SyaiPlausibilityGuard()
+        var deviceInfo = sensor.deviceInfo
+        newState.sensors.pendingBind?.applyWarmup(to: &deviceInfo, logger: logger)
         newState.sensors.adopt(
-            sensor.deviceInfo, keyGroup: sensor.keyGroup,
+            deviceInfo, keyGroup: sensor.keyGroup,
             peripheralID: nil, activatedAt: sensor.activatedAt
         )
         setState(newState)

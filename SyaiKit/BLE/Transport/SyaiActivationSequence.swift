@@ -46,7 +46,8 @@ public enum SyaiActivationSequence {
     public static func run(
         transport: SyaiGATTTransport,
         activation: SyaiRemoteActivation,
-        rtcEpoch: UInt32 = 0
+        rtcEpoch: UInt32 = 0,
+        beforeStart: () async -> Void = {}
     ) async throws {
         let state = try await readCmdState(transport: transport)
         if state >= 3 {
@@ -61,6 +62,9 @@ public enum SyaiActivationSequence {
         try await write(.coefficient, coefficientFrame, to: SyaiGATT.ctlDevice, transport)
         try await write(.duration, durationFrame, to: SyaiGATT.activeDuration, transport)
         try await write(.rtc, SyaiActivationFrame.rtcPayload(epochSeconds: rtcEpoch), to: SyaiGATT.currentTime, transport)
+        try Task.checkCancellation()
+        await beforeStart()
+        try Task.checkCancellation()
         try await write(.activate, activateFrame, to: SyaiGATT.cmd, transport)
         logger.debug("activation: write sequence complete")
     }
