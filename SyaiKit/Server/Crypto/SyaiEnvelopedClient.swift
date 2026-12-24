@@ -105,8 +105,17 @@ public actor SyaiEnvelopedClient {
         }
     }
 
+    /// The RU server doesn't have this endpoint, so its 404 isn't worth an error.
+    static func isExpectedNotFound(path: String, status: Int) -> Bool {
+        status == 404 && path.hasSuffix("device/updateDeviceConnState")
+    }
+
     private func wireLogError(_ path: String, _ error: Error) {
         if case let TransportError.http(status, body) = error {
+            if Self.isExpectedNotFound(path: path, status: status) {
+                wireLog.debug("< \(status) \(path)")
+                return
+            }
             wireLog.error("< ERROR \(path) | HTTP \(status) body=\(Self.redactedJSON(Data(body.utf8)))")
         } else {
             wireLog.error("< ERROR \(path) | \(String(describing: error))")

@@ -28,6 +28,8 @@ public extension SyaiTelemetryService {
             do {
                 try await self.sendConnState(mac)
                 self.logger.debug("conn-state reported (mac=\(SyaiRedact.mac(mac)))")
+            } catch SyaiEnvelopedClient.TransportError.http(404, _) {
+                self.logger.debug("conn-state endpoint not available (ignored)")
             } catch {
                 self.logger.warning("conn-state report failed (ignored): \(String(describing: error))")
             }
