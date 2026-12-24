@@ -94,9 +94,8 @@ public extension SyaiCGMManager {
             warmupPeriod: preheatDuration
         )
         logger.debug("emitting CgmEvent .sensorStart deviceIdentifier=\(SyaiRedact.mac(mac))")
-        delegateQueue?.async { [weak self] in
-            guard let self else { return }
-            self.cgmManagerDelegate?.cgmManager(self, hasNew: [event])
+        delegate.notify { delegate in
+            await delegate?.cgmManager(self, hasNew: [event])
         }
     }
 }
