@@ -117,6 +117,7 @@ extension SyaiCGMManager {
 
         if sample.hasBlockingIssue {
             logger.debug("blocking issue: \(Int(sample.valueMgDL)) mg/dL seq=\(sample.sequence); not forwarding")
+            holdBack(sample)
             recordForwardingOutcome(
                 forSequence: sample.sequence,
                 wasForwarded: false,
@@ -150,6 +151,7 @@ extension SyaiCGMManager {
             }
         }
         if state.sensorFault != nil {
+            holdBack(sample)
             recordForwardingOutcome(
                 forSequence: sample.sequence,
                 wasForwarded: false,
@@ -162,6 +164,7 @@ extension SyaiCGMManager {
                 localized: "Sensor data looks wrong, readings paused — if this persists, replace the sensor",
                 comment: "Status: implausible data streak"
             ))
+            holdBack(sample)
             recordForwardingOutcome(
                 forSequence: sample.sequence,
                 wasForwarded: false,
@@ -170,60 +173,147 @@ extension SyaiCGMManager {
             return
         }
 
-        // The sensor pushes every minute; Loop doses on a 5-minute cadence.
-        // Which readings get forwarded is decided entirely by the sensor's own
-        // counter — every 5th record, live or backfilled, no wall-clock
-        // comparison anywhere — for the same reason `date` comes from the
-        // sensor's elapsed-seconds field: receipt times drift with BLE latency
-        // and reconnect churn, the sequence doesn't. One grid shared by both
-        // sources is what stops them landing a minute apart or out of order,
-        // and every point on it clears stock Trio's 3.5-min backfill dedupe.
-        guard Self.isOnForwardGrid(sequence: sample.sequence) else {
-            logger.debug("not forwarding \(Int(sample.valueMgDL)) mg/dL seq=\(sample.sequence): off the 5-min grid")
-            recordForwardingOutcome(
-                forSequence: sample.sequence,
-                wasForwarded: false,
-                skipReason: String(localized: "Off the 5-min grid", comment: "sample detail: not-forwarded reason, only every 5th reading is sent")
-            )
+        // A finished point stays as it is, so a record delivered again can't
+        // replace the outcome it already has.
+        if let point = SyaiSpikeFilter.point(for: sample.sequence), spikeFilter.isClosed(point) {
+            let known = recentSamples.first { $0.sequence == sample.sequence }
+            if known?.wasForwarded == false, known?.forwardSkipReason == nil {
+                if sample.source == .realtime { reportSensorIssue(at: sample.sequence) }
+                recordForwardingOutcome(
+                    forSequence: sample.sequence,
+                    wasForwarded: false,
+                    skipReason: String(localized: "No usable reading", comment: "sample detail: not-forwarded reason, no reading around this point could be used")
+                )
+            }
             return
         }
 
+        forwardPoint(completedBy: sample)
+
+        // Not picked for its point, or the point isn't complete yet.
+        guard let known = recentSamples.first(where: { $0.sequence == sample.sequence }),
+              !known.wasForwarded, known.forwardSkipReason == nil
+        else { return }
+        recordForwardingOutcome(
+            forSequence: sample.sequence,
+            wasForwarded: false,
+            skipReason: Self.isOnForwardGrid(sequence: sample.sequence)
+                ? String(localized: "Waiting for nearby readings", comment: "sample detail: not-forwarded reason, the readings needed to check for a spike are not all in yet")
+                : String(localized: "Off the 5-min grid", comment: "sample detail: not-forwarded reason, only every 5th reading is sent")
+        )
+    }
+
+    /// Drops the 5-minute point of a reading that can't be trusted. Not sent as
+    /// display-only, because a host AID may still dose on that.
+    @MainActor private func holdBack(_ sample: GlucoseSample) {
+        spikeFilter.withhold(pointFor: sample.sequence)
+        if sample.source == .realtime { reportSensorIssue(at: sample.sequence) }
+    }
+
+    /// Shows the sensor issue, and tells the host AID once per 5-minute point
+    /// that there is no usable reading.
+    @MainActor private func reportSensorIssue(at sequence: UInt16) {
+        hasSensorIssue = true
+        guard Self.isOnForwardGrid(sequence: sequence) else { return }
+        delegateQueue?.async { [weak self] in
+            guard let self else { return }
+            self.cgmManagerDelegate?.cgmManager(self, hasNew: .unreliableData)
+        }
+    }
+
+    /// Forwards the 5-minute point `sample` belongs to, once all five of its
+    /// records are in. Points follow the sensor's own counter, not the clock.
+    @MainActor private func forwardPoint(completedBy sample: GlucoseSample) {
+        guard let point = SyaiSpikeFilter.point(for: sample.sequence),
+              let own = recentSamples.first(where: { $0.sequence == point }),
+              state.sensorFault == nil, !plausibilityGuard.attentionActive
+        else { return }
+
+        let forwarded: GlucoseSample
+        switch spikeFilter.resolve(point, from: recentSamples) {
+        case .incomplete:
+            logger.debug("holding seq=\(point): not all of its five records are in")
+            return
+        case .unusable:
+            logger.warning("no usable record for seq=\(point); not forwarding")
+            if own.source == .realtime { reportSensorIssue(at: point) }
+            recordForwardingOutcome(
+                forSequence: point,
+                wasForwarded: false,
+                skipReason: String(localized: "No usable reading", comment: "sample detail: not-forwarded reason, no reading around this point could be used")
+            )
+            return
+        case let .value(value, source):
+            if let event = plausibilityGuard.recordPoint(
+                sequence: point, glucoseMmolL: value.rawBaseMgDL / SyaiGlucoseDecoder.mmolToMgDL
+            ) {
+                logger.error(
+                    "implausible data broken tier (\(event.reason.rawValue)) at seq=\(point); declaring sensor failed"
+                )
+                markSensorFailed(SyaiSensorFault(kind: .signalImplausible, raw: Data(), receivedAt: own.date))
+                if own.source == .realtime { reportSensorIssue(at: point) }
+                recordForwardingOutcome(
+                    forSequence: point,
+                    wasForwarded: false,
+                    skipReason: String(localized: "Sensor declared failed (implausible data)", comment: "sample detail: not-forwarded reason, sensor marked failed")
+                )
+                return
+            }
+            forwarded = value
+            if source != point {
+                logger.info(
+                    "spike filter: seq=\(point) \(Int(own.valueMgDL)) mg/dL replaced by seq=\(source) \(Int(value.valueMgDL)) mg/dL"
+                )
+                recordForwardingOutcome(
+                    forSequence: point,
+                    wasForwarded: false,
+                    skipReason: String(localized: "Spike, an earlier reading was sent instead", comment: "sample detail: not-forwarded reason, the reading jumped away from the ones around it")
+                )
+            }
+            recordForwardingOutcome(forSequence: source, wasForwarded: true, skipReason: nil)
+        }
+
         let loopCondition: GlucoseCondition?
-        switch sample.condition {
+        switch forwarded.condition {
         case .belowRange?: loopCondition = .belowRange
         case .aboveRange?: loopCondition = .aboveRange
         case nil: loopCondition = nil
         }
 
         let newSample = NewGlucoseSample(
-            date: sample.date,
-            quantity: LoopQuantity(unit: .milligramsPerDeciliter, doubleValue: sample.valueMgDL),
+            date: forwarded.date,
+            quantity: LoopQuantity(unit: .milligramsPerDeciliter, doubleValue: forwarded.valueMgDL),
             condition: loopCondition,
-            trend: Self.mapTrend(sample.trend),
-            trendRate: sample.rateOfChangeMgDLPerMinute.map {
+            trend: Self.mapTrend(forwarded.trend),
+            trendRate: forwarded.rateOfChangeMgDLPerMinute.map {
                 LoopQuantity(unit: .milligramsPerDeciliterPerMinute, doubleValue: $0)
             },
             isDisplayOnly: false,
             wasUserEntered: false,
-            syncIdentifier: "syai-\(state.mac ?? "unknown")-\(sample.sequence)",
+            syncIdentifier: "syai-\(state.mac ?? "unknown")-\(forwarded.sequence)",
             syncVersion: 1,
             device: device
         )
 
-        logger.debug("forwarding to Loop: \(Int(sample.valueMgDL)) mg/dL seq=\(sample.sequence)")
+        logger.debug("forwarding to Loop: \(Int(forwarded.valueMgDL)) mg/dL seq=\(forwarded.sequence)")
         var stamped = state
 
         // Diagnostic only — nothing reads this to make a decision — but kept in
         // sensor order like everything else.
-        if sample.date > (stamped.latestForwardedToLoopAt ?? .distantPast) {
-            stamped.latestForwardedToLoopAt = sample.date
+        if forwarded.date > (stamped.latestForwardedToLoopAt ?? .distantPast) {
+            stamped.latestForwardedToLoopAt = forwarded.date
         }
-        if sample.source != .historicalBackfill {
-            stamped.latestSample = sample.withForwardingOutcome(wasForwarded: true, skipReason: nil)
+        // A live point can be completed by backfill after a newer one went out.
+        if forwarded.source != .historicalBackfill,
+           forwarded.date > (stamped.latestSample?.date ?? .distantPast)
+        {
+            stamped.latestSample = forwarded.withForwardingOutcome(wasForwarded: true, skipReason: nil)
+            hasSensorIssue = false
         }
         setState(stamped)
-        recordForwardingOutcome(forSequence: sample.sequence, wasForwarded: true, skipReason: nil)
 
+        // Batched by the record that completed the point: the rest of a
+        // backfill is still arriving, and goes out with it.
         if sample.source == .historicalBackfill {
             pendingBackfillSamples.append(newSample)
         } else {
@@ -278,9 +368,8 @@ extension SyaiCGMManager {
     /// Index 0 is emitted ~1 min after activation, so `preheatMinutes` is the
     /// first index safely past preheat on either firmware mapping (see
     /// `isWarmup`: the exact boundary is index 29 on V1.6 and 28 on V1.7). One
-    /// index conservative on V1.7, which costs nothing — `backfillRange` snaps
-    /// the start up to the grid, and the first grid index at or after either
-    /// boundary is 30 regardless.
+    /// index conservative on V1.7, which costs nothing: the first point with five
+    /// records after warmup is 35 regardless.
     static func firstBackfillableSequence(preheatDuration: TimeInterval) -> UInt16 {
         let first = max(0, preheatDuration / 60)
         return UInt16(min(first, Double(UInt16.max)))
@@ -319,41 +408,28 @@ extension SyaiCGMManager {
         parseVersion == "V1.6" ? 20 : 18
     }
 
-    /// The records a backfill request should ask for, given the newest grid
-    /// record we already hold (`have`) and the live sequence that just arrived.
-    ///
-    /// Both ends snap to the grid. Off-grid records at the head or tail of a
-    /// hole would be thinned out on arrival, so fetching them only spends
-    /// airtime on a link that has usually just come back up — the same
-    /// reasoning as the preheat clamp. A hole with no grid record in it snaps
-    /// to nothing and is not requested at all.
-    ///
-    /// `newest` is excluded: it is the frame that triggered this request, so we
-    /// already have it. Asking for it anyway re-delivers a reading that was
-    /// just ingested live, which shows up in Loop as a duplicate at the same
-    /// timestamp. `remaining` is the tail left over when the hole is wider than
-    /// one request, to be picked up by the next live sample.
+    /// The missing records between `have` and `newest`, both excluded.
+    /// Off-grid records count too, because the spike filter needs all five.
+    /// `remaining` is where the next request continues if one isn't enough.
     static func backfillRange(
         have: UInt16,
         newest: UInt16,
         firstRequestable: UInt16,
-        maxCount: UInt16
+        maxCount: UInt16,
+        isHeld: (UInt16) -> Bool = { _ in false }
     ) -> (start: UInt16, count: UInt16, remaining: UInt16?)? {
         let step = Int(forwardGridStep)
-        guard maxCount > 0 else { return nil }
-        let start = Self.nextOnGrid(atOrAfter: max(Int(have) + 1, Int(firstRequestable)))
-        let last = (Int(newest) - 1) / step * step
-        guard last >= start else { return nil }
-        // Chunked walks stop on a grid index too, so resuming from `remaining`
-        // can't step over the records the chunk didn't reach.
-        let end = min(last, (start + Int(maxCount) - 1) / step * step)
-        guard end >= start else { return nil }
-        return (UInt16(start), UInt16(end - start + 1), end < last ? UInt16(end) : nil)
-    }
-
-    private static func nextOnGrid(atOrAfter sequence: Int) -> Int {
-        let step = Int(forwardGridStep)
-        return sequence + ((step - sequence % step) % step)
+        guard maxCount >= forwardGridStep else { return nil }
+        let first = max(Int(have) + 1, Int(firstRequestable))
+        guard first < Int(newest) else { return nil }
+        let missing = (first ..< Int(newest)).filter { !isHeld(UInt16($0)) }
+        guard let start = missing.first, let last = missing.last else { return nil }
+        guard last - start + 1 > Int(maxCount) else {
+            return (UInt16(start), UInt16(last - start + 1), nil)
+        }
+        // Stop on a grid index, so each request completes whole points.
+        let end = (start + Int(maxCount) - 1) / step * step
+        return (UInt16(start), UInt16(end - start + 1), UInt16(end))
     }
 
     /// Requests whatever is missing between the newest record we hold and the
@@ -364,10 +440,9 @@ extension SyaiCGMManager {
         // both look identical from here. `pendingBackfillFrom` only carries the
         // tail of a gap too wide for one request; otherwise the ingest
         // watermark is the newest record we hold.
-        guard let have = pendingBackfillFrom ?? state.lastGridSequence else {
-            logger.debug("backfill: skipped, no grid watermark (seq=\(newest))")
-            return
-        }
+        // Without one, only the current point's own records are fetched.
+        let have = pendingBackfillFrom ?? state.lastGridSequence
+            ?? (max(newest, 1) - 1) / Self.forwardGridStep * Self.forwardGridStep
         pendingBackfillFrom = nil
         guard let monitor else {
             logger.debug("backfill: skipped, no live monitor (have=\(have), seq=\(newest))")
@@ -380,11 +455,13 @@ extension SyaiCGMManager {
         let parseVersion = SyaiFrameParser.parseVersion(
             forDeviceVersion: state.sensors.current()?.deviceInfo.deviceVersion ?? ""
         )
+        let held = Set(recentSamples.map(\.sequence))
         guard let range = Self.backfillRange(
             have: have,
             newest: newest,
             firstRequestable: Self.firstBackfillableSequence(preheatDuration: preheat),
-            maxCount: Self.maxBackfillRequestCount(parseVersion: parseVersion)
+            maxCount: Self.maxBackfillRequestCount(parseVersion: parseVersion),
+            isHeld: { held.contains($0) || (SyaiSpikeFilter.point(for: $0).map(self.spikeFilter.isClosed) ?? false) }
         ) else {
             logger.debug("backfill: nothing missing at seq=\(newest) (have=\(have))")
             return

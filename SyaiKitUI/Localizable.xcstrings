@@ -2518,6 +2518,23 @@
         }
       }
     },
+    "Sensor\nIssue" : {
+      "comment" : "CGM status highlight: the sensor's data can't be trusted right now, readings are held back",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor\nIssue"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Problém\nso senzorom"
+          }
+        }
+      }
+    },
     "Sensor\nNot Activated" : {
       "comment" : "CGM status highlight: sensor reports itself not activated",
       "localizations" : {

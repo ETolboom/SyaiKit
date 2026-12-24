@@ -22,6 +22,9 @@ import Foundation
 /// rather than a monotonic watermark specifically so a backfilled gap still
 /// reaches the detectors even though the live sample that triggered the
 /// backfill request is always fed first and is usually the newer sequence.
+///
+/// Except the shake check, which is fed filtered 5-minute points
+/// (`recordPoint`): spikes the filter removes are harmless.
 public struct SyaiPlausibilityGuard: Sendable {
     public enum Reason: String, Equatable, Sendable, CaseIterable {
         case lowCurrent
@@ -66,9 +69,8 @@ public struct SyaiPlausibilityGuard: Sendable {
     private var streaks: [Reason: Int] = [:]
     private var shakePoints: Set<UInt16> = []
 
-    /// Last fed samples for the three-point extremum test. A sequence gap
-    /// (reconnect, dropped record) breaks the window rather than comparing
-    /// across it.
+    /// Last fed points for the three-point extremum test. A missing point
+    /// breaks the window rather than comparing across it.
     private var window: [(sequence: UInt16, glucoseMmolL: Double)] = []
 
     /// Sequences already fed, so a re-delivered frame (reconnect churn,
@@ -107,16 +109,19 @@ public struct SyaiPlausibilityGuard: Sendable {
                 event = Event(reason: detector.reason, level: .broken)
             }
         }
+        return event
+    }
 
+    /// Feed one 5-minute point, as the spike filter decided it. Returns an
+    /// event when the filtered values themselves have jumped back and forth
+    /// too often to be believed.
+    public mutating func recordPoint(sequence: UInt16, glucoseMmolL: Double) -> Event? {
         window.append((sequence, glucoseMmolL))
         if window.count > 3 { window.removeFirst() }
-        if let extremum = shakeExtremumSequence(),
-           shakePoints.insert(extremum).inserted,
-           shakePoints.count == Self.shakePointLimit, event?.level != .broken
-        {
-            event = Event(reason: .shake, level: .broken)
-        }
-        return event
+        guard let extremum = shakeExtremumSequence(),
+              shakePoints.insert(extremum).inserted,
+              shakePoints.count == Self.shakePointLimit else { return nil }
+        return Event(reason: .shake, level: .broken)
     }
 
     private static let detectors: [(reason: Reason, isError: (Double, Double) -> Bool, attentionCount: Int, brokenCount: Int)] = [
@@ -127,13 +132,13 @@ public struct SyaiPlausibilityGuard: Sendable {
         (.glucoseLow1, { _, mmol in mmol < low1Threshold }, attentionCount1, brokenCount1)
     ]
 
-    /// A shake point is a local extremum across three consecutively-indexed
-    /// records whose middle value differs from both neighbours by at least
-    /// `shakeMinDeltaMmolL`. Each sample gets exactly one chance to qualify.
+    /// A shake point is a local extremum across three consecutive 5-minute
+    /// points whose middle value differs from both neighbours by at least
+    /// `shakeMinDeltaMmolL`. Each point gets exactly one chance to qualify.
     private func shakeExtremumSequence() -> UInt16? {
         guard window.count == 3,
-              window[0].sequence + 1 == window[1].sequence,
-              window[1].sequence + 1 == window[2].sequence else { return nil }
+              Int(window[0].sequence) + SyaiSpikeFilter.groupSize == Int(window[1].sequence),
+              Int(window[1].sequence) + SyaiSpikeFilter.groupSize == Int(window[2].sequence) else { return nil }
         let a = window[0].glucoseMmolL, b = window[1].glucoseMmolL, c = window[2].glucoseMmolL
         let isExtremum = (b > a && b > c) || (a > b && c > b)
         guard isExtremum,
