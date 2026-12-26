@@ -145,8 +145,7 @@ public extension SyaiCGMManager {
         var newState = state
         newState.resetSensorSession()
         newState.lastGridSequence = retainedGridSequence
-        plausibilityGuard = SyaiPlausibilityGuard()
-        pendingBackfillFrom = nil
+        resetReadings()
         newState.sensors.adopt(
             sensor.deviceInfo, keyGroup: sensor.keyGroup,
             peripheralID: nil, activatedAt: sensor.activatedAt
