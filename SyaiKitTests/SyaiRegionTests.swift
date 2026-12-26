@@ -76,6 +76,26 @@ final class SyaiRegionTests: XCTestCase {
         XCTAssertEqual(headers["region"], "CN")
     }
 
+    /// Uploads go to the account's own region; another host refuses its token.
+    func testUploadURLsPerRegion() {
+        let expected: [SyaiRegion: (api: String, tracking: String)] = [
+            .global: ("https://api.syai.com", "https://tracking.syai.com"),
+            .russia: ("https://ru.syai.com", "https://ru.syai.com"),
+            .china: ("https://api.aliyun.syai.com", "https://tracking.aliyun.syai.com")
+        ]
+        for region in SyaiRegion.allCases {
+            let backend = SyaiBackend.template(for: region)
+            XCTAssertEqual(
+                backend.glucoseUploadURL.absoluteString,
+                expected[region]!.api + "/cgm/security/data/collect/collect/glucose/v2"
+            )
+            XCTAssertEqual(
+                backend.eventTrackingURL.absoluteString,
+                expected[region]!.tracking + "/ab-event/data/collect/security/eventTracking/batchStoreEventTracking"
+            )
+        }
+    }
+
     /// Region-independent identity stays identical across tenants.
     func testSharedIdentityIsUnchangedAcrossRegions() {
         let global = SyaiBackend.template(for: .global)

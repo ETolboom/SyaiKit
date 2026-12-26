@@ -32,6 +32,7 @@ extension SyaiTelemetryService {
                 account: account
             )
         }
+        remember(record)
         if let last = lastAcceptedFrontIdx, cursorMac == sensorContext()?.mac,
            record.frontIdx <= last
         {
@@ -44,7 +45,8 @@ extension SyaiTelemetryService {
             logger.warning("upload queue over cap \(Self.queueCap); dropped \(dropped) oldest record(s)")
         }
         persistQueue(queue)
-        kickDrain()
+        // After a failure, wait for the scheduled retry instead of trying on every record.
+        if retryTask == nil { kickDrain() }
     }
 
     /// Final upload before a sensor is ended; returns `true` when nothing is outstanding.
@@ -83,7 +85,7 @@ extension SyaiTelemetryService {
     private func drain() async {
         defer {
             drainTask = nil
-            if drainAgain { kickDrain() }
+            if drainAgain, retryTask == nil { kickDrain() }
         }
         guard tier().uploadsGlucose else { return }
         guard !queue.isEmpty else { return }
@@ -121,22 +123,30 @@ extension SyaiTelemetryService {
         }
         guard tier().uploadsGlucose, let deviceId = serverDeviceId else { return }
 
-        // Build the batched body: every record contributes a `dataType:1` row; at `frontIdx % 5 == 0`
-        // (excluding 0) a field-identical `dataType:2` checkpoint piggybacks after it. A multi-record
-        // batch shares one `timeAppReceive`, the newest record's receipt instant.
+        // Every record contributes a raw `dataType:1` row. Each 5-minute record also gets a filtered
+        // `dataType:2` checkpoint once its five records are in; ones completed late by backfill go
+        // first. A multi-record batch shares the newest record's `timeAppReceive`.
         let batch = queue
         let sharedReceiptMs = batch[batch.count - 1].receivedAtMs
         var dataList: [[String: Any]] = []
         dataList.reserveCapacity(batch.count * 2)
+        var checkpoints: [UInt16] = []
+        func appendCheckpoint(_ point: UInt16) {
+            guard !checkpoints.contains(point),
+                  var row = checkpoint(point, activatedAtMs: context.activatedAtMs) else { return }
+            if batch.count > 1 { row["timeAppReceive"] = NSNumber(value: sharedReceiptMs) }
+            dataList.append(row)
+            checkpoints.append(point)
+        }
+        let batchIndices = Set(batch.map(\.frontIdx))
+        for point in recentRecords.keys.sorted() where !batchIndices.contains(point) {
+            appendCheckpoint(point)
+        }
         for record in batch {
             var entry = record.dataListEntry(activatedAtMs: context.activatedAtMs)
             if batch.count > 1 { entry["timeAppReceive"] = NSNumber(value: sharedReceiptMs) }
             dataList.append(entry)
-            if record.frontIdx % 5 == 0, record.frontIdx != 0 {
-                var dup = record.checkpointDuplicate(activatedAtMs: context.activatedAtMs)
-                if batch.count > 1 { dup["timeAppReceive"] = NSNumber(value: sharedReceiptMs) }
-                dataList.append(dup)
-            }
+            appendCheckpoint(record.frontIdx)
         }
         let body: [String: Any] = [
             "deviceId": NSNumber(value: deviceId),
@@ -151,13 +161,14 @@ extension SyaiTelemetryService {
             // the POST was in flight; only mutate when our batch is still
             // intact at the front.
             guard queue.starts(with: batch) else { return }
+            finishedCheckpoints.formUnion(checkpoints)
+            retryTask?.cancel()
+            retryTask = nil
             if code == "OK" || code == "SUCCESS" {
                 lastAcceptedFrontIdx = batch[batch.count - 1].frontIdx
                 queue.removeFirst(batch.count)
                 persistQueue(queue)
                 consecutiveFailures = 0
-                retryTask?.cancel()
-                retryTask = nil
                 logger.debug("uploaded \(batch.count) record(s) (\(dataList.count) entries); code=\(code)")
                 if !queue.isEmpty { kickDrain() } // records arrived mid-flight
             } else {
@@ -172,6 +183,37 @@ extension SyaiTelemetryService {
             logger.warning("glucose upload failed: \(String(describing: error)); \(batch.count) record(s) stay queued")
             handleTransportFailure()
         }
+    }
+
+    /// Keeps the record for the checkpoint of its 5-minute group, also when it isn't uploaded itself.
+    func remember(_ record: SyaiUploadRecord) {
+        if let mac = sensorContext()?.mac, mac != recentMac {
+            if recentMac != nil { forgetRecentRecords() }
+            recentMac = mac
+        }
+        recentRecords[record.frontIdx] = record
+        guard recentRecords.count > Self.queueCap, let oldest = recentRecords.keys.min() else { return }
+        recentRecords[oldest] = nil
+        finishedCheckpoints = finishedCheckpoints.filter { $0 > oldest }
+    }
+
+    func forgetRecentRecords() {
+        recentRecords.removeAll()
+        finishedCheckpoints.removeAll()
+        recentMac = nil
+    }
+
+    /// The filtered row for a 5-minute record, or nil while its group is incomplete, has no
+    /// usable record, or was already sent.
+    private func checkpoint(_ point: UInt16, activatedAtMs: Int64) -> [String: Any]? {
+        let size = UInt16(SyaiSpikeFilter.groupSize)
+        guard point >= size, point % size == 0, !finishedCheckpoints.contains(point),
+              let own = recentRecords[point] else { return nil }
+        let group = (point - size + 1 ... point).compactMap { recentRecords[$0] }
+        guard group.count == SyaiSpikeFilter.groupSize,
+              let chosen = SyaiSpikeFilter.select(from: group, tenths: { Int(($0.glucoseMmol * 10).rounded()) })
+        else { return nil }
+        return own.checkpointDuplicate(activatedAtMs: activatedAtMs, value: chosen)
     }
 
     private func handleTransportFailure() {
@@ -205,23 +247,12 @@ public extension SyaiEnvelopedClient {
     /// Returns the envelope `code` (defaults to "OK" when absent). The `data:1` payload is an
     /// opaque success ack, not an accepted count.
     ///
-    /// Lives under a different path base (`cgm/security/data/collect`) than every other call
-    /// (`cgm/security/app/server`), so it uses an absolute URL; routing through `envelopedPOST(path:)`
-    /// would wrongly prepend the app/server prefix and 404.
-    ///
-    /// Known gap (TODO ru-v15): this URL is pinned to the global host while the cipher session is
-    /// regional, and field uploads on the RU tenant return HTTP 401 (`AuthFailed_TokenInvalid`).
-    /// Tracked in the upload issue; make the URL regional or confirm cross-host acceptance before
-    /// relying on uploads.
-    private static let uploadGlucoseURL = URL(
-        string: "https://api.syai.com/cgm/security/data/collect/collect/glucose/v2"
-    )!
-
+    /// Sent to the account's own region: other hosts don't know its token and answer HTTP 401.
     func uploadGlucose(_ body: [String: Any]) async throws -> String {
         guard backend.isConfigured else { throw TransportError.notConfigured }
         try await ensureAccessToken() // gated call: needs a live Authorization token
         let data = try await envelopedPOST(
-            url: Self.uploadGlucoseURL,
+            url: backend.glucoseUploadURL,
             bodyJSON: try JSONSerialization.data(withJSONObject: body),
             extraHeaders: [:], includeProductModel: false, authed: true
         )
