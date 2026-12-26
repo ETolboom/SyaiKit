@@ -9,10 +9,9 @@
 import Foundation
 
 public extension SyaiTelemetryService {
-    /// Report one link transition via `GET device/updateDeviceConnState`. Body is exactly
-    /// `{"mac": …}` with no state field; the transition is conveyed by the endpoint itself.
-    /// Also buffers a `cgm_connect`/`cgm_disconnect` event. Fire-and-forget: no-op when opted
-    /// out or there is no active sensor; failures are log-only.
+    /// Report one link transition via `GET device/updateDeviceConnState` and buffer
+    /// the matching connect/disconnect tracking event. The RU server returns 404
+    /// for this call; failures are harmless and log-only.
     func reportConnState(connected: Bool) {
         guard tier().reportsSensorHealth else { return }
         guard let mac = sensorContext()?.mac else { return }
@@ -40,9 +39,8 @@ public extension SyaiTelemetryService {
 }
 
 public extension SyaiEnvelopedClient {
-    /// GET `device/updateDeviceConnState`, the conn-state beacon. Body is exactly `{"mac": …}`;
-    /// the transition is conveyed by the endpoint, not the payload. It's a GET, not a POST:
-    /// a POST returns `{"code":"Error","data":"MethodNotAllowed"}`.
+    /// GET `device/updateDeviceConnState` with body `{"mac": …}`. The RU server
+    /// returns 404 for this call; callers treat failures as expected and log-only.
     func updateDeviceConnState(mac: String) async throws {
         guard backend.isConfigured else { throw TransportError.notConfigured }
         try await ensureAccessToken() // gated call: needs a live Authorization token

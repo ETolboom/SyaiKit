@@ -4,7 +4,7 @@ Trio/Loop CGM Driver for Syai Ultra.
 
 **Currently Supported Models:**
 
-- Syai Ultra (X1), firmware V1.6 and V1.7
+- Syai Ultra (X1), firmware V1.5, V1.6 and V1.7
 - Syai Ultra (X1), firmware V1.8 and V2.0 (supported, but not yet tested)
 
 > Note: In some countries an older sensor sold under the **Syai Tag** name

@@ -56,12 +56,16 @@ public struct SyaiUploadRecord: Equatable, Sendable {
     }
 
     /// Voltage lift from the framed record `[00 00, idx(2), d]`, deci-volts (30 = 3.0 V):
+    ///   - V1.5: `d[0]`, origin byte 4.
     ///   - V1.6: `LE16(d[2:4]) >> 10`, origin bytes 6-7.
     ///   - V1.7: `(d[3] >> 4) | ((d[4] & 0x3) << 4)`, origin bytes 7-8 (bits 4-9 of `LE16(d[3:5])`).
     /// nil for other parse versions or records too short for the window.
     public static func voltage(fromPlaintext plaintext: Data, parseVersion: String) -> Int? {
         let b = [UInt8](plaintext)
         switch parseVersion {
+        case "V1.5":
+            guard b.count >= 5 else { return nil }
+            return Int(b[4])
         case "V1.6":
             guard b.count >= 8 else { return nil }
             return Int((UInt16(b[6]) | UInt16(b[7]) << 8) >> 10)
