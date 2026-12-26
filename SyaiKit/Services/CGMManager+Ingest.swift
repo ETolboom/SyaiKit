@@ -215,9 +215,8 @@ extension SyaiCGMManager {
     @MainActor private func reportSensorIssue(at sequence: UInt16) {
         hasSensorIssue = true
         guard Self.isOnForwardGrid(sequence: sequence) else { return }
-        delegateQueue?.async { [weak self] in
-            guard let self else { return }
-            self.cgmManagerDelegate?.cgmManager(self, hasNew: .unreliableData)
+        delegate.notify { delegate in
+            await delegate?.cgmManager(self, hasNew: .unreliableData)
         }
     }
 
@@ -318,9 +317,8 @@ extension SyaiCGMManager {
             pendingBackfillSamples.append(newSample)
         } else {
             flushPendingBackfill()
-            delegateQueue?.async { [weak self] in
-                guard let self else { return }
-                self.cgmManagerDelegate?.cgmManager(self, hasNew: .newData([newSample]))
+            delegate.notify { delegate in
+                await delegate?.cgmManager(self, hasNew: .newData([newSample]))
             }
         }
     }
@@ -381,9 +379,8 @@ extension SyaiCGMManager {
         let batch = pendingBackfillSamples
         pendingBackfillSamples.removeAll()
         logger.debug("backfill: flushing \(batch.count) sample(s) to Loop in one batch")
-        delegateQueue?.async { [weak self] in
-            guard let self else { return }
-            self.cgmManagerDelegate?.cgmManager(self, hasNew: .newData(batch))
+        delegate.notify { delegate in
+            await delegate?.cgmManager(self, hasNew: .newData(batch))
         }
     }
 
