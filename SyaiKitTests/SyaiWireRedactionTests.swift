@@ -83,6 +83,21 @@ final class SyaiWireRedactionTests: XCTestCase {
         XCTAssertTrue(authInfo.contains("1209600000"))
     }
 
+    /// `getBindDevice` also carries `keyC` and the server-built `method` blob.
+    /// The official app feeds both into its `CgmAuthKeysModel`; SyaiKit doesn't
+    /// use them, but they still must not reach an exported log.
+    func testBoundSensorResponsesRedactKeyCAndMethodBlob() {
+        let out = redacted("""
+        {"code":"OK","data":{"mac":"AABBCCDDEEFF","keyA":"KEYABASE64BLOB","keyC":"KEYCHEX",\
+        "method":"METHODBLOB","coefficient":"ENCRYPTEDCOEFFBLOB"}}
+        """)
+        XCTAssertFalse(out.contains("KEYABASE64BLOB"))
+        XCTAssertFalse(out.contains("KEYCHEX"))
+        XCTAssertFalse(out.contains("METHODBLOB"))
+        XCTAssertFalse(out.contains("ENCRYPTEDCOEFFBLOB"))
+        XCTAssertTrue(out.contains("EEFF"))
+    }
+
     func testNumericUserIdIsRedacted() {
         let out = redacted("""
         {"code":"OK","data":{"userId":12345678,"customerId":12345678}}

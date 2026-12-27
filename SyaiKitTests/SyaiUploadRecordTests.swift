@@ -102,6 +102,16 @@ final class SyaiUploadRecordTests: XCTestCase {
         XCTAssertEqual(SyaiUploadRecord.voltage(fromPlaintext: Data(bytes), parseVersion: "V1.6"), 30)
     }
 
+    func testV15VoltageExtraction() {
+        // V1.5 puts voltage directly in d[0], which is framed byte 4.
+        var bytes = [UInt8](repeating: 0, count: 12)
+        bytes[4] = 31
+        XCTAssertEqual(SyaiUploadRecord.voltage(fromPlaintext: Data(bytes), parseVersion: "V1.5"), 31)
+        XCTAssertNil(SyaiUploadRecord.voltage(
+            fromPlaintext: Data([0x00, 0x00, 0x00, 0x00]), parseVersion: "V1.5"
+        ))
+    }
+
     func testV17VoltageExtraction() {
         // The captured frontIdx-0 origin: d[3]=0xF2, d[4]=0xF9 →
         // (0xF2>>4) | ((0xF9&0x3)<<4) = 0xF | 0x10 = 31 = the uploaded value.

@@ -426,6 +426,23 @@
         }
       }
     },
+    "No usable reading" : {
+      "comment" : "sample detail: not-forwarded reason, no reading around this point could be used",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No usable reading"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Žiadne použiteľné meranie"
+          }
+        }
+      }
+    },
     "Off the 5-min grid" : {
       "comment" : "sample detail: not-forwarded reason, only every 5th reading is sent",
       "localizations" : {
@@ -885,6 +902,23 @@
         }
       }
     },
+    "Spike, an earlier reading was sent instead" : {
+      "comment" : "sample detail: not-forwarded reason, the reading jumped away from the ones around it",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spike, an earlier reading was sent instead"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Náhly výkyv, namiesto neho sa odoslalo skoršie meranie"
+          }
+        }
+      }
+    },
     "Syai backend credentials not configured (log in first)." : {
       "comment" : "Server request attempted before sign-in.",
       "localizations" : {
@@ -1170,6 +1204,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Doba nosenia tohto senzora uplynula."
+          }
+        }
+      }
+    },
+    "Waiting for nearby readings" : {
+      "comment" : "sample detail: not-forwarded reason, the readings needed to check for a spike are not all in yet",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for nearby readings"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Čaká sa na okolité merania"
           }
         }
       }
