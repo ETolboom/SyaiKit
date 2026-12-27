@@ -113,17 +113,7 @@ struct SyaiRPNEvaluator {
                 guard stack.count >= 2 else { throw EvalError.stackUnderflow(op: "rd") }
                 let digits = stack.removeLast()
                 let value = stack.removeLast()
-                switch mode {
-                case .sensorMethod:
-                    guard (0...15).contains(digits), digits.rounded() == digits,
-                          let rounded = Double(String(format: "%.*f", Int(digits), value)) else { throw EvalError.invalidResult }
-                    stack.append(rounded)
-                case .validateMethod:
-                    stack.append(1)
-                case .builtIn:
-                    let scale = pow(10.0, digits)
-                    stack.append((value * scale).rounded() / scale)
-                }
+                stack.append(mode == .validateMethod ? 1 : try roundFixed(value, digits: digits))
             case let .literal(number):
                 guard number.isFinite else { throw EvalError.invalidResult }
                 stack.append(number)
@@ -141,6 +131,24 @@ struct SyaiRPNEvaluator {
         if mode != .builtIn, stack.count != 1 { throw EvalError.invalidResult }
         guard let first = stack.first else { throw EvalError.emptyStatement }
         return first
+    }
+
+    /// Dart's toStringAsFixed rounds the binary input, with exact ties away
+    /// from zero. Multiplying by 10^n first can turn 6.35 into a false tie.
+    private static func roundFixed(_ value: Double, digits: Double) throws -> Double {
+        guard (0...15).contains(digits), let places = Int(exactly: digits) else { throw EvalError.invalidResult }
+        guard value.isFinite else { return value }
+        if places == 0 { return value.rounded() }
+        guard value.ulp < 1 / pow(10.0, digits) else { return value }
+
+        // For a binary fraction, x * 10^n is a half-integer exactly when
+        // x * 2^n is (5^n is odd). Only nudge those ties past printf's ties-to-even.
+        let magnitude = value.magnitude
+        let scaled = magnitude * Double(1 << places)
+        let isTie = scaled.truncatingRemainder(dividingBy: 1) == 0.5
+        let fixed = String(format: "%.*f", places, isTie ? magnitude.nextUp : magnitude)
+        guard let rounded = Double(fixed) else { throw EvalError.invalidResult }
+        return value.sign == .minus ? -rounded : rounded
     }
 
     fileprivate enum Comparison: String, Sendable {

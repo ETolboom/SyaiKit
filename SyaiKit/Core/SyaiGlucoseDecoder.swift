@@ -86,7 +86,7 @@ public struct SyaiGlucoseDecoder {
         // The built-in program emits mg/dL. The server method emits mmol/L.
         let rawGlucose: Double
         if mode == .sensorMethod {
-            guard (0.1...40).contains(result) else { throw DecodeError.invalidSensorGlucose }
+            guard result >= 0.1 else { throw DecodeError.invalidSensorGlucose }
             rawGlucose = (result * Self.mmolToMgDL).rounded()
         } else {
             rawGlucose = result

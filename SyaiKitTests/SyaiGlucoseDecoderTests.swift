@@ -126,6 +126,30 @@ final class SyaiGlucoseDecoderTests: XCTestCase {
         XCTAssertEqual(try SyaiRPNEvaluator.evaluateProgram(.init("12.345 1 rd"), environment: env), 12.3, accuracy: 1E-9)
     }
 
+    func testBothProgramsRoundExactTiesAwayFromZeroWithoutCreatingFalseTies() throws {
+        for mode in [SyaiRPNEvaluator.Mode.builtIn, .sensorMethod] {
+            for (value, places, expected) in [(6.25, 1, 6.3), (6.25.nextDown, 1, 6.2), (6.25.nextUp, 1, 6.3),
+                                               (6.35, 1, 6.3), (0.125, 2, 0.13), (2.675, 2, 2.67), (2.5, 0, 3.0)] {
+                let program = SyaiRPNEvaluator.Program("V0 \(places) rd")
+                for sign in [-1.0, 1.0] {
+                    let env = SyaiRPNEvaluator.Environment(v: [sign * value], c: [])
+                    XCTAssertEqual(try SyaiRPNEvaluator.evaluateProgram(program, environment: env, mode: mode), sign * expected)
+                }
+            }
+        }
+    }
+
+    func testSensorMethodPreservesOutOfRangeReadingsForTheDisplayClamp() throws {
+        let raw = SyaiGlucoseDecoder.RawChannels(v0: 0, v1: 0, v2: 0)
+        for value in [0.1, 41.0] {
+            let calibration = Calibration(coefficients: Array(repeating: 1, count: 16), k: 1, b: 0, method: String(value))
+            let output = try SyaiGlucoseDecoder().glucose(from: raw, calibration: calibration)
+            XCTAssertEqual(output.rawGlucoseMgDL, (value * SyaiGlucoseDecoder.mmolToMgDL).rounded())
+            XCTAssertEqual(output.adjustedGlucoseMgDL, value == 0.1 ? 36 : 450)
+            XCTAssertEqual(output.condition, value == 0.1 ? .belowRange : .aboveRange)
+        }
+    }
+
     func testResidualStackIsReducedNotRejected() throws {
         // A malformed/non-single-result statement must not throw — `stack.first`
         // is a defensive fallback (with le/gt's correct ternary arity, every
@@ -160,7 +184,7 @@ final class SyaiGlucoseDecoderTests: XCTestCase {
     func testSixteenCoefficientProfileCannotPublishWithoutAValidMethodResult() {
         let coefficients = Array(repeating: 1.0, count: 16)
         let raw = SyaiGlucoseDecoder.RawChannels(v0: 100, v1: 20, v2: 10000)
-        for method in [nil, "V0 0 dv", "0", "41", "C14 C15"] as [String?] {
+        for method in [nil, "V0 0 dv", "0", "0.099", "C14 C15"] as [String?] {
             let calibration = Calibration(coefficients: coefficients, k: 1, b: 0, method: method)
             XCTAssertThrowsError(try SyaiGlucoseDecoder().glucose(from: raw, calibration: calibration))
         }
