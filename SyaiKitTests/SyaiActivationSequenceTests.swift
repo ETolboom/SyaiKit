@@ -149,9 +149,17 @@ final class SyaiActivationSequenceTests: XCTestCase {
         sensor.activateOnCommand = true
         let activation = try extendedActivation()
         let key = Data(repeating: 1, count: 16)
-        let accepted = try await activation.attempt(on: sensor, sessionKey: key, seconds: 2592000,
-                                                   prepareFactorySettings: true) { XCTAssertEqual($0, 2592000) }
-        XCTAssertEqual(accepted, 2592000)
+        var checkpoint: Date?
+        let accepted = try await activation.attempt(
+            on: sensor, sessionKey: key, seconds: 2592000, prepareFactorySettings: true
+        ) { startedAt, duration in
+            checkpoint = startedAt
+            XCTAssertEqual(duration, 2592000)
+            XCTAssertFalse(sensor.writes.contains { $0.characteristic == SyaiGATT.cmd })
+        }
+        XCTAssertNotNil(checkpoint)
+        XCTAssertEqual(accepted.startedAt, checkpoint)
+        XCTAssertEqual(accepted.duration, 2592000)
         XCTAssertEqual(sensor.writes.map(\.characteristic), [
             SyaiGATT.ctlDevice, SyaiGATT.activeDuration, SyaiGATT.currentTime, SyaiGATT.cmd
         ])
@@ -173,8 +181,8 @@ final class SyaiActivationSequenceTests: XCTestCase {
         let accepted = try await activation.attempt(
             on: sensor, sessionKey: Data(repeating: 1, count: 16), seconds: 2592000,
             prepareFactorySettings: true
-        ) { XCTAssertEqual($0, 2592000) }
-        XCTAssertEqual(accepted, 2592000)
+        ) { _, duration in XCTAssertEqual(duration, 2592000) }
+        XCTAssertEqual(accepted.duration, 2592000)
         XCTAssertEqual(sensor.writes.map(\.characteristic), [
             SyaiGATT.activeDuration, SyaiGATT.currentTime, SyaiGATT.cmd
         ])
@@ -185,7 +193,7 @@ final class SyaiActivationSequenceTests: XCTestCase {
         sensor.activateOnCommand = true
         let activation = try extendedActivation(firmware: "V1.8.SH2616")
         _ = try await activation.attempt(on: sensor, sessionKey: Data(repeating: 1, count: 16),
-                                         seconds: 2592000, prepareFactorySettings: true) { _ in }
+                                         seconds: 2592000, prepareFactorySettings: true) { _, _ in }
         XCTAssertFalse(sensor.writes.contains { $0.characteristic == SyaiGATT.ctlDevice && $0.data.first == SyaiActivationFrame.opCalibration })
         XCTAssertEqual(sensor.writes.last?.characteristic, SyaiGATT.cmd)
     }
@@ -215,8 +223,9 @@ final class SyaiActivationSequenceTests: XCTestCase {
         for (readback, expected) in [(plain, Double(seconds)), (encrypted, Double(seconds)), (nil, nil), (Data([0]), nil)] {
             sensor.wearReadback = readback
             let result = try await activation.attempt(on: sensor, sessionKey: key, seconds: 2592000,
-                                                      prepareFactorySettings: true) { _ in XCTFail("already started") }
-            XCTAssertEqual(result, expected)
+                                                      prepareFactorySettings: true) { _, _ in XCTFail("already started") }
+            XCTAssertNil(result.startedAt)
+            XCTAssertEqual(result.duration, expected)
         }
         XCTAssertTrue(sensor.writes.isEmpty)
     }
@@ -239,7 +248,7 @@ final class SyaiActivationSequenceTests: XCTestCase {
             sensor.writeError = SyaiBLEPeripheral.PeripheralError.writeError(NSError(domain: CBATTErrorDomain, code: code))
             do {
                 _ = try await activation.attempt(on: sensor, sessionKey: Data(repeating: 1, count: 16),
-                                                 seconds: 2592000, prepareFactorySettings: true) { _ in XCTFail("Unexpected start") }
+                                                 seconds: 2592000, prepareFactorySettings: true) { _, _ in XCTFail("Unexpected start") }
                 XCTFail("Expected ATT write failure")
             } catch let SyaiBLEPeripheral.PeripheralError.writeRejected(received, _) {
                 XCTAssertEqual(received, code)
@@ -255,7 +264,7 @@ final class SyaiActivationSequenceTests: XCTestCase {
         first.writeError = SyaiBLEPeripheral.PeripheralError.writeError(NSError(domain: CBATTErrorDomain, code: 0x13))
         do {
             _ = try await activation.attempt(on: first, sessionKey: Data(repeating: 1, count: 16), seconds: 2592000,
-                                             prepareFactorySettings: true) { _ in XCTFail("duration rejected") }
+                                             prepareFactorySettings: true) { _, _ in XCTFail("duration rejected") }
             XCTFail("expected duration rejection")
         } catch SyaiExtendedActivation.DurationRejected.bySensor {}
         XCTAssertEqual(first.writes.map(\.characteristic), [SyaiGATT.ctlDevice])
@@ -265,8 +274,8 @@ final class SyaiActivationSequenceTests: XCTestCase {
         let key = Data(repeating: 2, count: 16)
         let seconds: UInt32 = 29 * 86_400
         let result = try await activation.attempt(on: retry, sessionKey: key, seconds: seconds,
-                                                  prepareFactorySettings: false) { XCTAssertEqual($0, Double(seconds)) }
-        XCTAssertEqual(result, Double(seconds))
+                                                  prepareFactorySettings: false) { _, duration in XCTAssertEqual(duration, Double(seconds)) }
+        XCTAssertEqual(result.duration, Double(seconds))
         XCTAssertEqual(retry.writes.map(\.characteristic), [SyaiGATT.activeDuration, SyaiGATT.currentTime, SyaiGATT.cmd])
         XCTAssertEqual(retry.writes[1].data, Data([0, 0, 0, 0]))
         let plain = try AESECB().decryptECB(retry.writes[0].data, key: key, padding: false)
@@ -280,7 +289,7 @@ final class SyaiActivationSequenceTests: XCTestCase {
         let activation = try extendedActivation()
         do {
             _ = try await activation.attempt(on: sensor, sessionKey: Data(repeating: 1, count: 16),
-                                             seconds: 2592000, prepareFactorySettings: true) { _ in XCTFail("Unexpected start") }
+                                             seconds: 2592000, prepareFactorySettings: true) { _, _ in XCTFail("Unexpected start") }
             XCTFail("Expected RTC failure")
         } catch SyaiBLEPeripheral.PeripheralError.timeout {}
         XCTAssertEqual(sensor.writes.map(\.characteristic), [SyaiGATT.ctlDevice, SyaiGATT.activeDuration])
@@ -294,7 +303,7 @@ final class SyaiActivationSequenceTests: XCTestCase {
         let key = Data(repeating: 1, count: 16)
         do {
             _ = try await activation.attempt(on: sensor, sessionKey: key, seconds: 2592000,
-                                             prepareFactorySettings: true) { _ in XCTFail("duration write timed out") }
+                                             prepareFactorySettings: true) { _, _ in XCTFail("duration write timed out") }
             XCTFail("expected timeout")
         } catch SyaiBLEPeripheral.PeripheralError.timeout {}
         XCTAssertFalse(sensor.writes.contains { $0.characteristic == SyaiGATT.cmd })
@@ -302,8 +311,8 @@ final class SyaiActivationSequenceTests: XCTestCase {
         sensor.writeError = SyaiBLEPeripheral.PeripheralError.characteristicNotFound(SyaiGATT.activeDuration)
         sensor.activateOnCommand = true
         let result = try await activation.attempt(on: sensor, sessionKey: key, seconds: 2592000,
-                                                  prepareFactorySettings: true) { XCTAssertNil($0) }
-        XCTAssertNil(result)
+                                                  prepareFactorySettings: true) { _, duration in XCTAssertNil(duration) }
+        XCTAssertNil(result.duration)
     }
 
     func testWriteSetAndOrderMatchTheOfficialApp() async throws {

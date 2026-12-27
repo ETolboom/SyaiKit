@@ -81,10 +81,9 @@ public final class SyaiBLE: @unchecked Sendable {
     public struct RemoteActivationOutcome: Sendable {
         public let peripheralID: UUID
         public let firmwareVersion: String
-        /// False when the cmd gate found the sensor already activated and no
-        /// activation frame was written.
+        /// True only when this connection sent the activation command.
         public let didActivate: Bool
-        var needsPreparation = false
+        let needsPreparation: Bool
     }
 
     /// Activates a factory sensor the way the official app now does: the
@@ -93,6 +92,9 @@ public final class SyaiBLE: @unchecked Sendable {
     /// frames for this connection. The phone never holds the key group or the
     /// session key here; the key group arrives with the bind afterwards, and
     /// streaming starts on a fresh, locally authenticated connection.
+    ///
+    /// With `prepareOnly`, authenticate and check the command state without
+    /// writing any activation frames. Only a fresh sensor needs preparation.
     public func activateRemotely(
         identity: SyaiSensorIdentity,
         prepareOnly: Bool = false,
@@ -101,6 +103,9 @@ public final class SyaiBLE: @unchecked Sendable {
         try await activateRemotely(identity: identity, prepareOnly: prepareOnly, resuming: nil, beforeStart: {}, authorize: authorize)
     }
 
+    /// When resuming with factory wear, verify the saved peripheral and
+    /// firmware. Await `beforeStart` just before the start write so a lost
+    /// response leaves a recoverable checkpoint.
     func activateRemotely(
         identity: SyaiSensorIdentity, prepareOnly: Bool = false, resuming preparation: SyaiPendingBind?,
         beforeStart: () async -> Void,
@@ -173,15 +178,16 @@ public final class SyaiBLE: @unchecked Sendable {
         return RemoteActivationOutcome(
             peripheralID: peripheral.peripheralID,
             firmwareVersion: firmware.version,
-            didActivate: didActivate
+            didActivate: didActivate,
+            needsPreparation: false
         )
     }
 
     func activateExtended(
         _ pending: SyaiPendingBind,
         materials: SyaiProvisioning,
-        beforeStart: (TimeInterval?) async -> Void
-    ) async throws -> TimeInterval? {
+        beforeStart: (Date, TimeInterval?) async -> Void
+    ) async throws -> SyaiExtendedActivation.Outcome {
         let activation = try SyaiExtendedActivation(
             firmware: pending.deviceVersion, info: materials.deviceInfo, validationWarmup: pending.preheatDuration ?? 0
         )

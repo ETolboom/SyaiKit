@@ -88,6 +88,7 @@ public final class SyaiPairingService {
         public let keyGroup: SyaiKeyGroup
         public let activatedAt: Date?
         public let methodBlob: String?
+        let extensionSkipped: Bool
     }
 
     private let logger = SyaiLogger(category: "PairingService")
@@ -129,24 +130,20 @@ public final class SyaiPairingService {
         return makeOutcome(mac: identity.mac, session: session, deviceInfo: deviceInfo, activatedAt: nil)
     }
 
-    /// Activation (primary pairing path), following the official app:
+    /// Discover a sensor (or use `preselectedIdentity`), validate it with
+    /// the server, activate it, bind its record and connect for readings.
     ///
-    /// 1. `validateDeviceByMacV3` confirms the sensor may be started.
-    /// 2. Over BLE, the server answers the sensor's auth challenge and supplies
-    ///    the encrypted activation frames (`SyaiBLE.activateRemotely`).
-    /// 3. `bindV3` registers the sensor; its response carries the sensor's own
-    ///    coefficients and key group, with `getBindDevice`/`authInfo` as the
-    ///    fallback source.
-    /// 4. A fresh, locally authenticated connection starts streaming.
+    /// With `shouldExtendSensor`, a fresh sensor first authenticates without
+    /// starting. A preparation bind supplies the keys for a local start with
+    /// a custom duration. Already active sensors keep their existing duration.
     ///
-    /// The phone holds no key group until step 3, so a sensor activated but
-    /// not yet bound can't be read at all. `onActivated` fires the moment the
-    /// activate command lands so the manager can persist a pending-bind marker;
-    /// `pendingBind` hands it back on the next attempt, which then skips
-    /// straight to step 3 instead of trying to activate the sensor again.
+    /// `onActivated` persists checkpoints, including preparation, a possible
+    /// start with a lost reply and the confirmed start. On retry, `pendingBind`
+    /// resumes preparation (or factory activation if extension was deselected)
+    /// or skips to binding when the start is already recorded.
     public func activate(
         preselectedIdentity: SyaiSensorIdentity? = nil,
-        extendSensor: Bool = false,
+        shouldExtendSensor: Bool = false,
         pendingBind: (@Sendable(String) -> SyaiPendingBind?)? = nil,
         onActivated: (@Sendable(SyaiPendingBind) async -> Void)? = nil,
         onStage: @Sendable @escaping (Stage) -> Void = { _ in }
@@ -175,7 +172,7 @@ public final class SyaiPairingService {
         let resumed = pendingBind?(identity.mac)
         if let resumed {
             logger.info("resuming pairing for \(SyaiRedact.mac(identity.mac))")
-            if resumed.preparationPeripheral != nil, !extendSensor {
+            if resumed.preparationPeripheral != nil, !shouldExtendSensor {
                 onStage(.activating)
                 activationPeripheralID = resumed.preparationPeripheral
                 pending = try await Self.resumeWithFactoryDuration(resumed, onActivated: onActivated) { beforeStart in
@@ -218,7 +215,7 @@ public final class SyaiPairingService {
             while outcome == nil {
                 attempt += 1
                 do {
-                    outcome = try await sensorKit.activateRemotely(identity: identity, prepareOnly: extendSensor) { authDev, authFlag in
+                    outcome = try await sensorKit.activateRemotely(identity: identity, prepareOnly: shouldExtendSensor) { authDev, authFlag in
                         try await provider.authorizeActivation(mac: identity.mac, authDev: authDev, authFlag: authFlag)
                     }
                 } catch {
@@ -262,6 +259,7 @@ public final class SyaiPairingService {
             await onActivated?(pending)
         }
 
+        let extensionSkipped = shouldExtendSensor && pending.preparationPeripheral == nil && pending.acceptedDuration == nil
         if let peripheral = pending.preparationPeripheral {
             onStage(.activating)
             let materials = try await Self.preparationMaterials(for: identity.mac) {
@@ -280,16 +278,19 @@ public final class SyaiPairingService {
                 await onActivated?(pending)
             }
             let preparation = pending
-            let duration = try await sensorKit.activateExtended(preparation, materials: materials) { seconds in
-                pending = SyaiPendingBind(mac: preparation.mac, deviceVersion: preparation.deviceVersion, activatedAt: Date(),
-                                          preparationPeripheral: peripheral, acceptedDuration: seconds,
-                                          preheatDuration: preparation.preheatDuration)
-                await onActivated?(pending)
+            let outcome = try await sensorKit.activateExtended(preparation, materials: materials) { startedAt, seconds in
+                await onActivated?(SyaiPendingBind(
+                    mac: preparation.mac, deviceVersion: preparation.deviceVersion, activatedAt: startedAt,
+                    preparationPeripheral: peripheral, acceptedDuration: seconds, preheatDuration: preparation.preheatDuration
+                ))
             }
             activationPeripheralID = peripheral
-            pending = SyaiPendingBind(mac: identity.mac, deviceVersion: Self.deviceVersion(fromFirmware: pending.deviceVersion),
-                                      activatedAt: pending.activatedAt, acceptedDuration: duration ?? pending.acceptedDuration,
-                                      preheatDuration: pending.preheatDuration)
+            pending = SyaiPendingBind(
+                mac: identity.mac, deviceVersion: Self.deviceVersion(fromFirmware: preparation.deviceVersion),
+                activatedAt: outcome.startedAt ?? preparation.activatedAt,
+                acceptedDuration: outcome.duration ?? preparation.acceptedDuration,
+                preheatDuration: preparation.preheatDuration
+            )
             await onActivated?(pending)
         }
 
@@ -315,7 +316,8 @@ public final class SyaiPairingService {
             session: session,
             deviceInfo: deviceInfo,
             activatedAt: pending.activatedAt,
-            methodBlob: methodBlob
+            methodBlob: methodBlob,
+            extensionSkipped: extensionSkipped
         )
     }
 
@@ -508,7 +510,7 @@ public final class SyaiPairingService {
 
     private func makeOutcome(
         mac: String, session: SyaiSensorSession, deviceInfo: DeviceInfo, activatedAt: Date?,
-        methodBlob: String? = nil
+        methodBlob: String? = nil, extensionSkipped: Bool = false
     ) -> AttachOutcome {
         let monitor = SyaiSensorMonitor.make(session: session, sensorKit: sensorKit, calibration: deviceInfo.calibration)
         return AttachOutcome(
@@ -518,7 +520,8 @@ public final class SyaiPairingService {
             deviceInfo: deviceInfo,
             keyGroup: session.keyGroup,
             activatedAt: activatedAt,
-            methodBlob: methodBlob
+            methodBlob: methodBlob,
+            extensionSkipped: extensionSkipped
         )
     }
 

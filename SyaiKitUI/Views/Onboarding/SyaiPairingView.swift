@@ -257,6 +257,15 @@ struct SyaiPairingView: View {
             }
         }
         .alert(
+            String(localized: "Sensor Already Active", comment: "extended wear unavailable title"),
+            isPresented: $viewModel.showAlreadyActiveNotice
+        ) {
+            Button("OK", action: viewModel.acknowledgeAlreadyActive)
+        } message: {
+            Text("Pairing succeeded. This sensor was already active, so its wear time could not be extended.",
+                 comment: "extended wear unavailable message")
+        }
+        .alert(
             String(localized: "Camera Access Is Off", comment: "camera denied alert title"),
             isPresented: $showingCameraDenied
         ) {

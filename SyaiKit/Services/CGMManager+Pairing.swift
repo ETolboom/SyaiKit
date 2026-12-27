@@ -10,13 +10,20 @@ import Foundation
 @preconcurrency import LoopKit
 
 public extension SyaiCGMManager {
+    enum PairingResult: Sendable {
+        case paired
+        case alreadyActiveWithoutExtension
+    }
+
+    @discardableResult
     func activateSensor(
         preselectedMAC: String? = nil,
-        extendSensor: Bool = false,
+        shouldExtendSensor: Bool = false,
         onStage: @Sendable @escaping (SyaiPairingService.Stage) -> Void = { _ in }
-    ) async throws {
+    ) async throws -> PairingResult {
         #if targetEnvironment(simulator)
-            try await simulateActivation(mac: preselectedMAC, extendSensor: extendSensor, onStage: onStage)
+            try await simulateActivation(mac: preselectedMAC, shouldExtendSensor: shouldExtendSensor, onStage: onStage)
+            return .paired
         #else
         guard let sensorKit, let calibrationProvider else { throw AttachError.notConfigured }
 
@@ -30,11 +37,11 @@ public extension SyaiCGMManager {
             let pendingBind = state.sensors.pendingBind
             let outcome = try await service.activate(
                 preselectedIdentity: preselectedMAC.map { SyaiSensorIdentity(mac: $0) },
-                extendSensor: extendSensor,
+                shouldExtendSensor: shouldExtendSensor,
                 pendingBind: { mac in pendingBind?.mac == mac ? pendingBind : nil },
                 onActivated: { [weak self] pending in
+                    guard let self else { return }
                     await MainActor.run {
-                        guard let self else { return }
                         var updated = self.state
                         updated.sensors.setPendingBind(pending)
                         self.setState(updated)
@@ -43,6 +50,7 @@ public extension SyaiCGMManager {
                 onStage: onStage
             )
             await MainActor.run { self.applyAttachOutcome(outcome) }
+            return outcome.extensionSkipped ? .alreadyActiveWithoutExtension : .paired
         } catch let failure as SyaiPairingService.Failure {
             throw AttachError.service(failure)
         }

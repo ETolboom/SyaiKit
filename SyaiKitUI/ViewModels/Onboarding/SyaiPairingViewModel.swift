@@ -31,7 +31,7 @@ import SyaiKit
     @Published var scannedMAC: String?
     @Published var statusText = String(localized: "Starting…", comment: "pairing initial status")
     @Published var errorMessage: String?
-    @Published var isFinished = false
+    @Published var showAlreadyActiveNotice = false
 
     /// Every MAC this phone has ever paired. Activation-pairing a known sensor
     /// never makes sense: an active one is managed (End Sensor first), one from
@@ -156,14 +156,18 @@ import SyaiKit
         task = Task { [weak self] in
             guard let self else { return }
             do {
-                try await self.cgmManager.activateSensor(preselectedMAC: mac, extendSensor: self.extendSensor, onStage: { [weak self] stage in
+                let result = try await self.cgmManager.activateSensor(
+                    preselectedMAC: mac, shouldExtendSensor: self.extendSensor
+                ) { [weak self] stage in
                     Task { @MainActor in
                         self?.statusText = Self.text(for: stage)
                     }
-                })
+                }
                 guard !Task.isCancelled else { return }
-                self.isFinished = true
-                self.onCreated()
+                switch result {
+                case .paired: self.onCreated()
+                case .alreadyActiveWithoutExtension: self.showAlreadyActiveNotice = true
+                }
             } catch {
                 guard !Task.isCancelled else { return }
                 if case let .service(failure) = error as? SyaiCGMManager.AttachError {
@@ -186,6 +190,8 @@ import SyaiKit
             }
         }
     }
+
+    func acknowledgeAlreadyActive() { onCreated() }
 
     func retry() { pair() }
 

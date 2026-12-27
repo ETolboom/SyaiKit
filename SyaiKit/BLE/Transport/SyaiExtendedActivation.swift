@@ -66,15 +66,21 @@ struct SyaiExtendedActivation {
         return cloud > SyaiPairingService.extendedWearDays * day ? [cloud] + ladder : ladder + [cloud]
     }
 
+    struct Outcome {
+        /// Nil if the sensor was already active. Keep the saved start in that case.
+        let startedAt: Date?
+        let duration: TimeInterval?
+    }
+
     /// One attempt on a freshly authenticated connection. After a duration rejection,
     /// the factory settings are already on the sensor, but the session key changes.
     func attempt(
         on sensor: SyaiGATTTransport, sessionKey: Data, seconds: UInt32,
-        prepareFactorySettings: Bool, beforeStart: (TimeInterval?) async -> Void
-    ) async throws -> TimeInterval? {
+        prepareFactorySettings: Bool, beforeStart: (Date, TimeInterval?) async -> Void
+    ) async throws -> Outcome {
         let state = try await SyaiActivationSequence.readCmdState(transport: sensor)
         if state == SyaiBLE.healthyCmdState {
-            return await readWearDuration(on: sensor, sessionKey: sessionKey)
+            return Outcome(startedAt: nil, duration: await readWearDuration(on: sensor, sessionKey: sessionKey))
         }
         guard state < SyaiBLE.healthyCmdState else {
             throw SyaiPairingService.Failure.underlying("This sensor has ended.")
@@ -88,14 +94,16 @@ struct SyaiExtendedActivation {
         let rtc = SyaiActivationFrame.rtcPayload(epochSeconds: 0)
         try await sensor.write(rtc, to: SyaiGATT.currentTime, withResponse: true)
         try Task.checkCancellation()
-        await beforeStart(acknowledgedDuration)
+        let startedAt = Date()
+        await beforeStart(startedAt, acknowledgedDuration)
         try Task.checkCancellation()
         try await sensor.write(command, to: SyaiGATT.cmd, withResponse: true)
         for attempt in 0..<4 {
             try await Task.sleep(nanoseconds: attempt == 0 ? 1_000_000_000 : 1_500_000_000)
             let state = try await SyaiActivationSequence.readCmdState(transport: sensor)
             if state == SyaiBLE.healthyCmdState {
-                return await readWearDuration(on: sensor, sessionKey: sessionKey) ?? acknowledgedDuration
+                let duration = await readWearDuration(on: sensor, sessionKey: sessionKey) ?? acknowledgedDuration
+                return Outcome(startedAt: startedAt, duration: duration)
             }
             if state > SyaiBLE.healthyCmdState { break }
         }
