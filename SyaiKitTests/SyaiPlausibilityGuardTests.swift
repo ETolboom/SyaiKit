@@ -13,7 +13,8 @@ import XCTest
 /// `GlucoseAbnormalNotifier` configs; these tests pin the recovered numbers:
 /// streak thresholds (5/35, 10/250), the mmol/L cut points, the 2000 raw
 /// current floor, and the shake-point heuristic (local extremum, both
-/// neighbours >= 2.0 mmol/L away, 30 accumulated points).
+/// neighbours >= 2.0 mmol/L away, 30 accumulated points). Unlike the port, the
+/// shake check here is fed the spike filter's 5-minute points.
 final class SyaiPlausibilityGuardTests: XCTestCase {
     private func feed(
         _ guard_: inout SyaiPlausibilityGuard,
@@ -154,15 +155,14 @@ final class SyaiPlausibilityGuardTests: XCTestCase {
         XCTAssertTrue(g.attentionActive)
     }
 
-    /// Alternating 5/9 mmol/L: every interior point is an extremum 4 mmol/L
-    /// from both neighbours — a shake point per triple.
-    private func feedZigzag(_ g: inout SyaiPlausibilityGuard, count: Int, from start: UInt16 = 1) -> SyaiPlausibilityGuard
-        .Event?
-    {
+    /// Feeds 5-minute points alternating between two values: every interior
+    /// point is an extremum, so a shake point per triple.
+    private func feedZigzag(
+        _ g: inout SyaiPlausibilityGuard, points: ClosedRange<UInt16>, high: Double = 9.0
+    ) -> SyaiPlausibilityGuard.Event? {
         var lastEvent: SyaiPlausibilityGuard.Event?
-        for i in 0 ..< count {
-            let mmol = i % 2 == 0 ? 5.0 : 9.0
-            if let event = g.record(sequence: start + UInt16(i), current: 10000, glucoseMmolL: mmol) {
+        for i in points {
+            if let event = g.recordPoint(sequence: i * 5, glucoseMmolL: i % 2 == 0 ? 5.0 : high) {
                 lastEvent = event
             }
         }
@@ -171,38 +171,37 @@ final class SyaiPlausibilityGuardTests: XCTestCase {
 
     func testShakeFiresBrokenOnThirtiethPoint() {
         var g = SyaiPlausibilityGuard()
-        // The first triple completes on the 3rd sample, so 30 points need 32.
-        XCTAssertNil(feedZigzag(&g, count: 31))
-        let event = g.record(sequence: 32, current: 10000, glucoseMmolL: 9.0)
-        XCTAssertEqual(event, SyaiPlausibilityGuard.Event(reason: .shake, level: .broken))
+        // The first triple completes on the 3rd point, so 30 need 32.
+        XCTAssertNil(feedZigzag(&g, points: 1 ... 31))
+        XCTAssertEqual(
+            feedZigzag(&g, points: 32 ... 32),
+            SyaiPlausibilityGuard.Event(reason: .shake, level: .broken)
+        )
     }
 
     func testShakeNeedsBothNeighboursBeyondTheDelta() {
         var g = SyaiPlausibilityGuard()
         // 1.9 mmol/L swings: big-looking but below the 2.0 delta.
-        var lastEvent: SyaiPlausibilityGuard.Event?
-        for i: UInt16 in 1 ... 40 {
-            let mmol = i % 2 == 0 ? 5.0 : 6.9
-            if let event = g.record(sequence: i, current: 10000, glucoseMmolL: mmol) { lastEvent = event }
-        }
-        XCTAssertNil(lastEvent)
+        XCTAssertNil(feedZigzag(&g, points: 1 ... 40, high: 6.9))
     }
 
-    func testShakeWindowBreaksOnASequenceGap() {
+    func testShakeWindowBreaksOnAMissingPoint() {
         var g = SyaiPlausibilityGuard()
-        _ = g.record(sequence: 1, current: 10000, glucoseMmolL: 5.0)
-        _ = g.record(sequence: 2, current: 10000, glucoseMmolL: 9.0)
-        // seq 3 is missing (dropped record): 1,2,4 are not consecutive, so
-        // seq 2 must not score as an extremum. If it did, 30 zigzag samples
-        // after the gap would reach only 29 points and never fire.
-        var lastEvent: SyaiPlausibilityGuard.Event?
-        for i: UInt16 in 4 ... 34 {
-            let mmol = i % 2 == 0 ? 5.0 : 9.0
-            if let event = g.record(sequence: i, current: 10000, glucoseMmolL: mmol) { lastEvent = event }
+        // Point 3 is missing, so point 2 must not score as an extremum. If it
+        // did, the points after the gap would reach the limit one early.
+        XCTAssertNil(feedZigzag(&g, points: 1 ... 2))
+        XCTAssertNil(feedZigzag(&g, points: 4 ... 34))
+        XCTAssertEqual(
+            feedZigzag(&g, points: 35 ... 35),
+            SyaiPlausibilityGuard.Event(reason: .shake, level: .broken)
+        )
+    }
+
+    func testOneMinuteSpikesAreNotShakePoints() {
+        var g = SyaiPlausibilityGuard()
+        for i: UInt16 in 1 ... 200 {
+            XCTAssertNil(g.record(sequence: i, current: 10000, glucoseMmolL: i % 2 == 0 ? 5.0 : 9.0))
         }
-        XCTAssertNil(lastEvent)
-        let event = g.record(sequence: 35, current: 10000, glucoseMmolL: 9.0)
-        XCTAssertEqual(event, SyaiPlausibilityGuard.Event(reason: .shake, level: .broken))
     }
 }
 

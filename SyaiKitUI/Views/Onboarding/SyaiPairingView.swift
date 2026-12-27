@@ -65,7 +65,7 @@ struct SyaiPairingView: View {
                             Text(candidate.mac)
                             Spacer()
                             if let rssi = candidate.rssi {
-                                Text("\(rssi) dBm")
+                                Text("\(rssi) dBm", comment: "Bluetooth signal strength in decibel-milliwatts.")
                                     .font(.caption)
                                     .foregroundColor(.secondary)
                             }
@@ -111,7 +111,7 @@ struct SyaiPairingView: View {
                                     }
                                     Spacer()
                                     if let rssi = candidate.rssi {
-                                        Text("\(rssi) dBm")
+                                        Text("\(rssi) dBm", comment: "Bluetooth signal strength in decibel-milliwatts.")
                                             .font(.caption)
                                             .foregroundColor(.secondary)
                                     }

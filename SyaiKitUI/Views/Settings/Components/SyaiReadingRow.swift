@@ -74,7 +74,7 @@ struct SyaiReadingRowHeader: View {
                 .frame(width: 72, alignment: .leading)
             Text(displayGlucosePreference.unit.shortLocalizedUnitString())
                 .frame(width: 48, alignment: .trailing)
-            Text("\(displayGlucosePreference.unit.shortLocalizedUnitString())/min")
+            Text("\(displayGlucosePreference.unit.shortLocalizedUnitString())/min", comment: "Glucose rate of change. %@ is the glucose unit.")
                 .frame(width: 56, alignment: .trailing)
             Spacer()
             Text("Trend", comment: "recent readings column header: trend")

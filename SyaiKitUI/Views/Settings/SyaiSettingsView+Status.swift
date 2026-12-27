@@ -10,6 +10,16 @@ import SwiftUI
 import SyaiKit
 
 extension SyaiSettingsView {
+    /// A countdown phrase such as "3 days" with only the number emphasised.
+    private func countdownText(_ value: Int, _ key: String.LocalizationValue, comment: StaticString) -> Text {
+        var label = AttributedString(localized: key, bundle: Bundle(for: SyaiUIController.self), comment: comment)
+        if let number = label.range(of: value.formatted()) {
+            label[number].font = Font.system(size: 28, weight: .heavy)
+            label[number].foregroundColor = Color.primary
+        }
+        return Text(label).foregroundColor(.secondary)
+    }
+
     @ViewBuilder var statusSection: some View {
         Section {
             VStack(spacing: 0) {
@@ -59,9 +69,8 @@ extension SyaiSettingsView {
             HStack(alignment: .lastTextBaseline) {
                 Text("Warming up:", comment: "warming up").foregroundColor(.secondary)
                 Spacer()
-                Text(String(format: "%.0f", viewModel.sensorWarmupMinutes))
-                    .font(.system(size: 28)).fontWeight(.heavy)
-                Text("min remaining", comment: "min remaining").foregroundColor(.secondary)
+                let warmupMinutes = Int(viewModel.sensorWarmupMinutes.rounded(.toNearestOrEven))
+                countdownText(warmupMinutes, "\(warmupMinutes) min remaining", comment: "Minutes until sensor warmup finishes.")
             }
             SwiftUI.ProgressView(value: viewModel.sensorWarmupProgress)
                 .scaleEffect(x: 1, y: 4, anchor: .center).padding(.top, 7)
@@ -69,12 +78,10 @@ extension SyaiSettingsView {
             HStack(alignment: .lastTextBaseline) {
                 Text("Sensor expires in:", comment: "expires in").foregroundColor(.secondary)
                 Spacer()
-                Text(String(format: "%.0f", viewModel.sensorAgeDays))
-                    .font(.system(size: 28)).fontWeight(.heavy)
-                Text("days", comment: "days").foregroundColor(.secondary)
-                Text(String(format: "%.0f", viewModel.sensorAgeHours))
-                    .font(.system(size: 28)).fontWeight(.heavy)
-                Text("hrs", comment: "hours").foregroundColor(.secondary)
+                let days = Int(viewModel.sensorAgeDays.rounded(.toNearestOrEven))
+                countdownText(days, "\(days) days", comment: "Whole days until the sensor expires.")
+                let hours = Int(viewModel.sensorAgeHours.rounded(.toNearestOrEven))
+                countdownText(hours, "\(hours) hrs", comment: "Hours remaining after whole days.")
             }
             SwiftUI.ProgressView(value: viewModel.sensorAgeProgress)
                 .scaleEffect(x: 1, y: 4, anchor: .center).padding(.top, 7)

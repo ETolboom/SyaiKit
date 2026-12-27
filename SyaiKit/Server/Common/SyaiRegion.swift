@@ -25,6 +25,15 @@ public enum SyaiRegion: String, Codable, CaseIterable, Sendable {
         }
     }
 
+    /// Host for event tracking. Russia has no separate one.
+    public var trackingBaseURL: URL {
+        switch self {
+        case .global: return URL(string: "https://tracking.syai.com")!
+        case .russia: return baseURL
+        case .china: return URL(string: "https://tracking.aliyun.syai.com")!
+        }
+    }
+
     /// App bundle id the tenant expects. China has no separate package of its own.
     public var packageName: String {
         switch self {
@@ -64,9 +73,9 @@ public enum SyaiRegion: String, Codable, CaseIterable, Sendable {
     /// Name shown in the region picker.
     public var displayName: String {
         switch self {
-        case .global: return LocalizedString("Global", comment: "Syai region: global tenant")
-        case .russia: return LocalizedString("Russia", comment: "Syai region: Russian tenant")
-        case .china: return LocalizedString("China", comment: "Syai region: Chinese tenant")
+        case .global: return String(localized: "Global", comment: "Syai region: global tenant")
+        case .russia: return String(localized: "Russia", comment: "Syai region: Russian tenant")
+        case .china: return String(localized: "China", comment: "Syai region: Chinese tenant")
         }
     }
 

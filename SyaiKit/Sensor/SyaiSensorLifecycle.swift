@@ -90,37 +90,29 @@ public enum SyaiSensorLifecycle: Equatable {
 
     public var displayName: String {
         switch self {
-        case .noSensor: return LocalizedString("No sensor", comment: "Syai lifecycle: none")
-        case .warmup: return LocalizedString("Warming up", comment: "Syai lifecycle: warming up")
-        case .active: return LocalizedString("Active", comment: "Syai lifecycle: active")
-        case .expired: return LocalizedString("Expired", comment: "Syai lifecycle: expired")
-        case .signalLost: return LocalizedString("Signal loss", comment: "Syai lifecycle: signal loss")
-        case .failed: return LocalizedString("Sensor failed", comment: "Syai lifecycle: failed")
-        case .unactivated: return LocalizedString("Sensor uninitialized", comment: "Syai lifecycle: unactivated")
+        case .noSensor: return String(localized: "No sensor", comment: "Syai lifecycle: none")
+        case .warmup: return String(localized: "Warming up", comment: "Syai lifecycle: warming up")
+        case .active: return String(localized: "Active", comment: "Syai lifecycle: active")
+        case .expired: return String(localized: "Expired", comment: "Syai lifecycle: expired")
+        case .signalLost: return String(localized: "Signal loss", comment: "Syai lifecycle: signal loss")
+        case .failed: return String(localized: "Sensor failed", comment: "Syai lifecycle: failed")
+        case .unactivated: return String(localized: "Sensor uninitialized", comment: "Syai lifecycle: unactivated")
         }
     }
 
     public static func faultStatusDetail(for kind: SyaiSensorFault.Kind) -> String {
         switch kind {
         case .deviceStateObsolete:
-            return LocalizedString("Sensor malfunction, replace sensor", comment: "Status: sensor obsolete/dead")
+            return String(localized: "Sensor malfunction, replace sensor", comment: "Status: sensor obsolete/dead")
         case .deviceStateUnactivated:
-            return LocalizedString("Sensor uninitialized, is it activated?", comment: "Status: sensor reports itself unactivated")
+            return String(localized: "Sensor uninitialized, is it activated?", comment: "Status: sensor reports itself unactivated")
         case .signalImplausible:
-            return LocalizedString(
-                "Sensor readings implausible, consider replacing sensor",
+            return String(
+                localized: "Sensor readings implausible, consider replacing sensor",
                 comment: "Status: sensor is reporting implausable readings"
             )
         case .errorInfo:
-            return LocalizedString("Sensor malfunction", comment: "Status: unspecified sensor fault")
+            return String(localized: "Sensor malfunction", comment: "Status: unspecified sensor fault")
         }
     }
-}
-
-func LocalizedString(_ key: String, tableName: String? = nil, value: String? = nil, comment: String) -> String {
-    let bundle = Bundle(for: SyaiCGMManager.self)
-    if let value = value {
-        return NSLocalizedString(key, tableName: tableName, bundle: bundle, value: value, comment: comment)
-    }
-    return NSLocalizedString(key, tableName: tableName, bundle: bundle, comment: comment)
 }

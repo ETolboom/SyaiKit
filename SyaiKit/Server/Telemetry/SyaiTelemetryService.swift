@@ -115,6 +115,8 @@ public actor SyaiTelemetryService {
         }
         // Clamp a restored spill to the cap (drop oldest) and resume draining it.
         self.queue = Array(restoredQueue.suffix(Self.queueCap))
+        for record in queue { recentRecords[record.frontIdx] = record }
+        recentMac = queue.isEmpty ? nil : sensorContext()?.mac
         if !queue.isEmpty, tier().uploadsGlucose {
             // Actor init is nonisolated, so hop onto the actor to call isolated `kickDrain()`.
             Task { [weak self] in await self?.kickDrain() }
@@ -127,6 +129,12 @@ public actor SyaiTelemetryService {
     var lastAcceptedFrontIdx: UInt16?
     /// Sensor run the cursor belongs to; reset on sensor swap.
     var cursorMac: String?
+    /// Recent records by `frontIdx`, uploaded or not, for the filtered 5-minute rows.
+    var recentRecords: [UInt16: SyaiUploadRecord] = [:]
+    /// Sensor `recentRecords` belongs to.
+    var recentMac: String?
+    /// 5-minute records whose filtered row the server has answered.
+    var finishedCheckpoints: Set<UInt16> = []
     var consecutiveFailures = 0
     var drainTask: Task<Void, Never>?
     var retryTask: Task<Void, Never>?
@@ -141,6 +149,7 @@ public actor SyaiTelemetryService {
     /// React to a tier change. Anything the new tier no longer permits is discarded immediately,
     /// so stepping down can never leave a later-uploading backlog; stepping up resumes draining.
     public func applyTierChange(_ newTier: SyaiTelemetryTier) {
+        if !newTier.uploadsGlucose { forgetRecentRecords() }
         if !newTier.uploadsGlucose, !queue.isEmpty {
             logger.debug("tier now \(newTier.persistedTag); discarding \(queue.count) queued record(s)")
             retryTask?.cancel()
@@ -166,6 +175,7 @@ public actor SyaiTelemetryService {
             logger.debug("sensor discarded; dropping \(queue.count) queued record(s) for the old sensor")
             queue.removeAll()
         }
+        forgetRecentRecords()
         eventBuffer.removeAll()
         eventDiffAnchorMs = nil
         lastAcceptedFrontIdx = nil

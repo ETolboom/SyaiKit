@@ -11,6 +11,7 @@ import Foundation
 
 public struct SyaiBackend: Sendable {
     public let baseURL: URL
+    public let trackingBaseURL: URL
     public let pathPrefix: String
     public let productModel: String
 
@@ -52,6 +53,7 @@ public struct SyaiBackend: Sendable {
 
     public init(
         baseURL: URL,
+        trackingBaseURL: URL = SyaiRegion.global.trackingBaseURL,
         pathPrefix: String,
         productModel: String,
         credentials: SyaiCredentials,
@@ -71,6 +73,7 @@ public struct SyaiBackend: Sendable {
         timeZoneOffsetSeconds: String? = nil
     ) {
         self.baseURL = baseURL
+        self.trackingBaseURL = trackingBaseURL
         self.pathPrefix = pathPrefix
         self.productModel = productModel
         self.credentials = credentials
@@ -145,6 +148,7 @@ public struct SyaiBackend: Sendable {
     public static func template(for region: SyaiRegion) -> SyaiBackend {
         SyaiBackend(
             baseURL: region.baseURL,
+            trackingBaseURL: region.trackingBaseURL,
             pathPrefix: "cgm/security/app/server",
             productModel: "X1",
             credentials: .placeholder,
@@ -214,6 +218,15 @@ public struct SyaiBackend: Sendable {
     /// Full URL for an endpoint under `baseURL/pathPrefix/path`.
     func endpoint(_ path: String) -> URL {
         baseURL.appendingPathComponent(pathPrefix).appendingPathComponent(path)
+    }
+
+    /// Glucose upload. Not under `pathPrefix`, unlike every other call.
+    var glucoseUploadURL: URL {
+        baseURL.appendingPathComponent("cgm/security/data/collect/collect/glucose/v2")
+    }
+
+    var eventTrackingURL: URL {
+        trackingBaseURL.appendingPathComponent("ab-event/data/collect/security/eventTracking/batchStoreEventTracking")
     }
 
     /// Standard header set. `productModel` is opt-in because only `validateDeviceByMacV3`,

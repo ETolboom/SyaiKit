@@ -20,11 +20,11 @@ public extension SyaiCGMManager {
         public var description: String {
             switch self {
             case .noSensor:
-                return "No sensor is paired."
+                return String(localized: "No sensor is paired.")
             case let .serverRejected(code):
-                return "Syai refused to end the session (\(code))."
+                return String(localized: "Syai refused to end the session (\(code)).")
             case .shutdownNotConfirmed:
-                return "Could not confirm the sensor shut down."
+                return String(localized: "Could not confirm the sensor shut down.")
             }
         }
     }

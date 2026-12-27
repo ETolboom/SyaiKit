@@ -66,7 +66,7 @@ public extension SyaiCGMManager {
         logger.debug("attach outcome: mac=\(SyaiRedact.mac(outcome.mac)) peripheral=\(outcome.peripheralID.uuidString)")
         var newState = state
         newState.resetSensorSession()
-        plausibilityGuard = SyaiPlausibilityGuard()
+        resetReadings()
         newState.sensors.adopt(
             outcome.deviceInfo, keyGroup: outcome.keyGroup,
             peripheralID: outcome.peripheralID, activatedAt: outcome.activatedAt
@@ -96,9 +96,8 @@ public extension SyaiCGMManager {
             warmupPeriod: preheatDuration
         )
         logger.debug("emitting CgmEvent .sensorStart deviceIdentifier=\(SyaiRedact.mac(mac))")
-        delegateQueue?.async { [weak self] in
-            guard let self else { return }
-            self.cgmManagerDelegate?.cgmManager(self, hasNew: [event])
+        delegate.notify { delegate in
+            await delegate?.cgmManager(self, hasNew: [event])
         }
     }
 }

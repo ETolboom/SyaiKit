@@ -14,6 +14,7 @@ struct SyaiExtendedActivation {
     private static let day: UInt32 = 86_400
     private static let validSeconds = (10 * day)...(45 * day)
     private let info: DeviceInfo
+    private let writesCoefficients: Bool
     let candidates: [UInt32]
 
     init(firmware: String, info: DeviceInfo) throws {
@@ -23,6 +24,8 @@ struct SyaiExtendedActivation {
               info.coefficients.allSatisfy({ Float($0).isFinite })
         else { throw SyaiPairingService.Failure.underlying("Missing factory settings for this firmware.") }
         self.info = info
+        let parseVersion = SyaiFrameParser.parseVersion(forDeviceVersion: firmware)
+        writesCoefficients = SyaiFrameParser.acceptsCoefficientWrite(parseVersion: parseVersion)
         candidates = Self.wearCandidates(rated: info.activeDuration)
     }
 
@@ -67,7 +70,7 @@ struct SyaiExtendedActivation {
             throw SyaiPairingService.Failure.underlying("This sensor has ended.")
         }
         let command = try encrypt(Data(SyaiActivationFrame.cmdActivate), key: sessionKey)
-        if prepareFactorySettings {
+        if prepareFactorySettings && writesCoefficients {
             let coefficients = SyaiActivationFrame.coefficientFrame(info.coefficients)
             try await sensor.write(coefficients, to: SyaiGATT.ctlDevice, withResponse: true)
         }

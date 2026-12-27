@@ -55,21 +55,21 @@ public final class SyaiPairingService {
         public var description: String {
             switch self {
             case .noKeyGroup:
-                return "Missing the sensor key group. Please try again."
+                return String(localized: "Missing the sensor key group. Please try again.")
             case .bleNoSensorDiscovered:
-                return "Couldn't find the sensor over Bluetooth. Make sure it's active and nearby."
+                return String(localized: "Couldn't find the sensor over Bluetooth. Make sure it's active and nearby.")
             case .sensorDormantNeedsNFC:
-                return "Sensor is out of range or not advertising. Keep it nearby; \(Bundle.main.syaiHostAppName) will keep trying."
+                return String(localized: "Sensor is out of range or not advertising. Keep it nearby; \(Bundle.main.syaiHostAppName) will keep trying.")
             case .droppedAfterConnect:
-                return "Lost the connection, reconnecting…"
+                return String(localized: "Lost the connection, reconnecting…")
             case let .unsupportedFirmware(version):
-                return "This sensor's firmware (\(version)) isn't supported yet. It hasn't been activated, so it can still be used with the official Syai app."
+                return String(localized: "This sensor's firmware (\(version)) isn't supported yet. It hasn't been activated, so it can still be used with the official Syai app.")
             case let .awaitingSensorRecord(detail):
-                return "The sensor is activated, but Syai hasn't provided its calibration yet (\(detail)). Try again; pairing will pick up where it left off."
+                return String(localized: "The sensor is activated, but Syai hasn't provided its calibration yet (\(detail)). Try again; pairing will pick up where it left off.")
             case .calibrationMismatch:
-                return "Syai returned two different calibrations for this sensor, so \(Bundle.main.syaiHostAppName) won't use it. Please report this with your logs."
+                return String(localized: "Syai returned two different calibrations for this sensor, so \(Bundle.main.syaiHostAppName) won't use it. Please report this with your logs.")
             case .accountLoggedOutElsewhere:
-                return "Your Syai account was signed in on another device, which ended this session. Sign in again to continue."
+                return String(localized: "Your Syai account was signed in on another device, which ended this session. Sign in again to continue.")
             case let .pairingRefused(code):
                 return SyaiServerCalibrationProvider.ServerError.describeBusiness(code: code)
             case let .underlying(m):

@@ -90,7 +90,7 @@ struct SyaiSampleDetailView: View {
 
             Section {
                 row(String(localized: "Path", comment: "sample detail: source path"), value: sourceLabel)
-                row("Sequence", value: "\(sample.sequence)")
+                row(String(localized: "Sequence", comment: "sample detail: sensor record number"), value: "\(sample.sequence)")
                     .monospacedDigit()
                 if abs(sample.rawBaseMgDL - sample.valueMgDL) > 0.5 {
                     row(

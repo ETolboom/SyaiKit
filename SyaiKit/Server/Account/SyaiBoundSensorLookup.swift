@@ -45,12 +45,12 @@ public struct SyaiBoundSensorLookup: Sendable {
 
         public var description: String {
             switch self {
-            case .notConfigured: return "Log in to Syai first."
-            case .noSecretKey: return "Missing glucoseSecretKey; log in again."
-            case let .business(code): return "Syai server returned '\(code)' when looking up your sensor."
+            case .notConfigured: return String(localized: "Log in to Syai first.")
+            case .noSecretKey: return String(localized: "Missing glucoseSecretKey; log in again.")
+            case let .business(code): return String(localized: "Syai server returned '\(code)' when looking up your sensor.")
             case .noCalibration:
-                return "Syai didn't provide this sensor's calibration, so \(Bundle.main.syaiHostAppName) can't use it. Pair a new sensor instead."
-            case let .decode(message): return "Couldn't read your bound sensor: \(message)."
+                return String(localized: "Syai didn't provide this sensor's calibration, so \(Bundle.main.syaiHostAppName) can't use it. Pair a new sensor instead.")
+            case let .decode(message): return String(localized: "Couldn't read your bound sensor: \(message).")
             }
         }
 

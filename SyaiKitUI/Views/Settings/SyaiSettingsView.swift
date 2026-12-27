@@ -69,10 +69,7 @@ struct SyaiSettingsView: View {
                 if viewModel.recentSamples.count > 5 {
                     Button(action: { viewModel.showAllReadings() }) {
                         HStack {
-                            Text(String(
-                                format: String(localized: "Show all %d", comment: "link to the full recent readings list"),
-                                viewModel.recentSamples.count
-                            ))
+                            Text("Show all \(viewModel.recentSamples.count)", comment: "link to the full recent readings list")
                                 .foregroundColor(.accentColor)
                             Spacer()
                             Image(systemName: "chevron.forward")

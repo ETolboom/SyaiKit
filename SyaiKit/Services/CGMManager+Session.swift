@@ -25,7 +25,7 @@ extension SyaiCGMManager {
         case notLoggedIn
         public var description: String {
             switch self {
-            case .notLoggedIn: return "No Syai account is logged in."
+            case .notLoggedIn: return String(localized: "No Syai account is logged in.")
             }
         }
     }

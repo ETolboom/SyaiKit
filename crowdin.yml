@@ -1,0 +1,8 @@
+preserve_hierarchy: true
+files:
+  - source: /SyaiKit/Localizable.xcstrings
+    translation: /SyaiKit/Localizable.xcstrings
+    multilingual: true
+  - source: /SyaiKitUI/Localizable.xcstrings
+    translation: /SyaiKitUI/Localizable.xcstrings
+    multilingual: true

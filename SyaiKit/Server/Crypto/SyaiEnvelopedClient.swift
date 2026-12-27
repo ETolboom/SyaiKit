@@ -105,8 +105,17 @@ public actor SyaiEnvelopedClient {
         }
     }
 
+    /// The RU server doesn't have this endpoint, so its 404 isn't worth an error.
+    static func isExpectedNotFound(path: String, status: Int) -> Bool {
+        status == 404 && path.hasSuffix("device/updateDeviceConnState")
+    }
+
     private func wireLogError(_ path: String, _ error: Error) {
         if case let TransportError.http(status, body) = error {
+            if Self.isExpectedNotFound(path: path, status: status) {
+                wireLog.debug("< \(status) \(path)")
+                return
+            }
             wireLog.error("< ERROR \(path) | HTTP \(status) body=\(Self.redactedJSON(Data(body.utf8)))")
         } else {
             wireLog.error("< ERROR \(path) | \(String(describing: error))")
@@ -156,9 +165,12 @@ public actor SyaiEnvelopedClient {
         let k = key.lowercased()
         // Secret key material, password-equivalents (login `signature` is an MD5 over
         // the password), the per-sensor BLE key group / calibration, and the
-        // server-built auth answer and frames from `cgmAuth/verify`.
+        // server-built auth answer and frames from `cgmAuth/verify`. `keyC` and
+        // `method` are part of the same auth-key payload the official app saves
+        // (`CgmAuthKeysModel`), even though SyaiKit doesn't consume them yet.
         if k.contains("secret") || k.contains("signature") || k.contains("password")
-            || k.contains("encryptinfo") || k == "keya" || k == "coefficient" || k == "apitoken"
+            || k.contains("encryptinfo") || k == "keya" || k == "keyb" || k == "keyc"
+            || k == "keyd" || k == "method" || k == "coefficient" || k == "apitoken"
             || k == "auth" || k == "shainfo" || k == "cf" || k == "kb"
         {
             return .full

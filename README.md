@@ -1,10 +1,10 @@
 # SyaiKit
 
-Trio/Loop CGM Driver for Syai Ultra.
+Trio CGM driver for Syai Ultra.
 
 **Currently Supported Models:**
 
-- Syai Ultra (X1), firmware V1.6 and V1.7
+- Syai Ultra (X1), firmware V1.5, V1.6 and V1.7
 - Syai Ultra (X1), firmware V1.8 and V2.0 (supported, but not yet tested)
 
 > Note: In some countries an older sensor sold under the **Syai Tag** name
@@ -63,6 +63,13 @@ not both:
 ## More Information
 
 For more information please join the Trio Discord: https://discord.triodocs.org/
+
+## Acknowledgements
+
+The V1.5 record layout was learned from
+[JugglucoNG](https://github.com/ctqvva/JugglucoNG), an Android app based on
+[Juggluco](https://github.com/j-kaltes/Juggluco). SyaiKit uses its description
+of the protocol, not its code. Thank you to both projects.
 
 ## Position and disclaimer
 
