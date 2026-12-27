@@ -190,12 +190,12 @@ extension SyaiCGMManager {
             client: SyaiEnvelopedClient(backend: account.backend()),
             restoredQueue: state.telemetryQueue,
             tier: { [weak self] in self?.state.telemetryTier ?? .minimal },
-            persistQueue: { [weak self] records in
+            persistQueue: { [weak self] records, saveNow in
                 Task { @MainActor in
                     guard let self else { return }
                     var updated = self.state
                     updated.telemetryQueue = records
-                    self.setState(updated)
+                    self.setState(updated, save: saveNow)
                 }
             },
             sensorContext: { [weak self] in

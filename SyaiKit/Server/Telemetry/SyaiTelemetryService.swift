@@ -9,7 +9,7 @@
 import Foundation
 
 /// OEM telemetry coordinator. Owns the account-backed `SyaiEnvelopedClient`, the glucose-upload
-/// offline queue, and the event buffer. `actor` so the queue, dedup cursor, and event buffer are
+/// offline queue, and the event buffer. `actor` so the queue, seen records, and event buffer are
 /// serialized across concurrent `ingest` enqueues and reconnect bursts.
 ///
 /// Work is split by file: uploader (`+Upload.swift`), conn-state beacon (`+ConnState.swift`), and
@@ -53,7 +53,8 @@ public actor SyaiTelemetryService {
 
     private let client: SyaiEnvelopedClient
     let tier: @Sendable() -> SyaiTelemetryTier
-    let persistQueue: @Sendable([SyaiUploadRecord]) -> Void
+    /// Hands over the queue. The flag asks to save it right away rather than with the next readings.
+    let persistQueue: @Sendable([SyaiUploadRecord], Bool) -> Void
     let sensorContext: @Sendable() -> SensorContext?
     let accountContext: @Sendable() -> AccountContext?
     private let onSessionRotated: @Sendable(SyaiCredentials, String?) -> Void
@@ -77,7 +78,7 @@ public actor SyaiTelemetryService {
         client: SyaiEnvelopedClient,
         restoredQueue: [SyaiUploadRecord] = [],
         tier: @escaping @Sendable() -> SyaiTelemetryTier,
-        persistQueue: @escaping @Sendable([SyaiUploadRecord]) -> Void,
+        persistQueue: @escaping @Sendable([SyaiUploadRecord], Bool) -> Void,
         sensorContext: @escaping @Sendable() -> SensorContext?,
         accountContext: @escaping @Sendable() -> AccountContext?,
         onSessionRotated: @escaping @Sendable(SyaiCredentials, String?) -> Void,
@@ -124,12 +125,8 @@ public actor SyaiTelemetryService {
     }
 
     var queue: [SyaiUploadRecord] = []
-    /// Highest `frontIdx` accepted for the current sensor run; reconnect bursts don't double-upload.
-    /// Resets on sensor swap and is not restored across launches (benign re-upload; server may dedupe).
-    var lastAcceptedFrontIdx: UInt16?
-    /// Sensor run the cursor belongs to; reset on sensor swap.
-    var cursorMac: String?
-    /// Recent records by `frontIdx`, uploaded or not, for the filtered 5-minute rows.
+    /// Records seen since launch by `frontIdx`, uploaded or not. Keeps a record from being uploaded
+    /// twice, and supplies the filtered 5-minute rows. A relaunch can repeat a few.
     var recentRecords: [UInt16: SyaiUploadRecord] = [:]
     /// Sensor `recentRecords` belongs to.
     var recentMac: String?
@@ -156,7 +153,7 @@ public actor SyaiTelemetryService {
             retryTask = nil
             queue.removeAll()
             consecutiveFailures = 0
-            persistQueue(queue)
+            persistQueue(queue, true)
         }
         // Events span both tiers (`cgm_state` carries glucose, the rest do not), so any step down
         // drops the whole buffer rather than sorting best-effort analytics.
@@ -167,7 +164,7 @@ public actor SyaiTelemetryService {
     }
 
     /// Sensor swap/discard: pending records carry the old sensor's origin and would upload under
-    /// the new sensor's `deviceId`, so drop them and reset the dedup cursor.
+    /// the new sensor's `deviceId`, so drop them.
     public func clearQueue() {
         retryTask?.cancel()
         retryTask = nil
@@ -178,9 +175,7 @@ public actor SyaiTelemetryService {
         forgetRecentRecords()
         eventBuffer.removeAll()
         eventDiffAnchorMs = nil
-        lastAcceptedFrontIdx = nil
-        cursorMac = nil
-        persistQueue(queue)
+        persistQueue(queue, true)
     }
 
     /// Re-persist any token rotation and account-lockout state after every network
