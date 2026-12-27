@@ -14,7 +14,7 @@ public final class SyaiBLEPeripheral: NSObject, SyaiGATTTransport, @unchecked Se
         case characteristicNotFound(CBUUID)
         case readFailed(String)
         case writeFailed(String)
-        case writeRejected(String)
+        case writeRejected(attCode: Int, String)
         case disconnected
         case timeout
         static func writeError(_ error: NSError) -> Self {
@@ -26,7 +26,7 @@ public final class SyaiBLEPeripheral: NSObject, SyaiGATTTransport, @unchecked Se
                  .invalidAttributeValueLength:
                 return .writeFailed(error.localizedDescription)
             default:
-                return .writeRejected(error.localizedDescription)
+                return .writeRejected(attCode: error.code, error.localizedDescription)
             }
         }
 
@@ -34,7 +34,8 @@ public final class SyaiBLEPeripheral: NSObject, SyaiGATTTransport, @unchecked Se
             switch self {
             case let .characteristicNotFound(u): return "characteristic \(u) not found on sensor"
             case let .readFailed(m): return "GATT read failed: \(m)"
-            case let .writeRejected(m): return "sensor rejected GATT write: \(m)"
+            case let .writeRejected(code, message):
+                return "sensor rejected GATT write (ATT \(String(format: "0x%02X", code))): \(message)"
             case let .writeFailed(m): return "GATT write failed: \(m)"
             case .disconnected: return "sensor disconnected"
             case .timeout: return "GATT request timed out waiting on a response"

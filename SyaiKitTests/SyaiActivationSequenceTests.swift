@@ -231,11 +231,28 @@ final class SyaiActivationSequenceTests: XCTestCase {
         }
     }
 
+    func testGenericAndUnknownATTFailuresDoNotTriggerDurationRetries() async throws {
+        let activation = try extendedActivation()
+        for code in [0x0E, 0x80] {
+            let sensor = RecordingTransport()
+            sensor.failWriteTo = SyaiGATT.activeDuration
+            sensor.writeError = SyaiBLEPeripheral.PeripheralError.writeError(NSError(domain: CBATTErrorDomain, code: code))
+            do {
+                _ = try await activation.attempt(on: sensor, sessionKey: Data(repeating: 1, count: 16),
+                                                 seconds: 2592000, prepareFactorySettings: true) { _ in XCTFail("Unexpected start") }
+                XCTFail("Expected ATT write failure")
+            } catch let SyaiBLEPeripheral.PeripheralError.writeRejected(received, _) {
+                XCTAssertEqual(received, code)
+            }
+            XCTAssertEqual(sensor.writes.map(\.characteristic), [SyaiGATT.ctlDevice])
+        }
+    }
+
     func testDurationRetrySkipsFactoryWritesAndUsesNewKey() async throws {
         let activation = try extendedActivation()
         let first = RecordingTransport()
         first.failWriteTo = SyaiGATT.activeDuration
-        first.writeError = SyaiBLEPeripheral.PeripheralError.writeRejected("rejected")
+        first.writeError = SyaiBLEPeripheral.PeripheralError.writeError(NSError(domain: CBATTErrorDomain, code: 0x13))
         do {
             _ = try await activation.attempt(on: first, sessionKey: Data(repeating: 1, count: 16), seconds: 2592000,
                                              prepareFactorySettings: true) { _ in XCTFail("duration rejected") }

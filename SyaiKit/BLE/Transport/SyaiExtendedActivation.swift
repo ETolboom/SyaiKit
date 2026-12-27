@@ -11,6 +11,9 @@ import Foundation
 struct SyaiExtendedActivation {
     enum DurationRejected: Error { case bySensor }
 
+    // ATT 0x13 explicitly rejects the value. Generic errors (including
+    // 0x0E) give no reason to try another duration.
+    private static let attValueNotAllowed = 0x13
     private static let day: UInt32 = 86_400
     private static let validSeconds = (10 * day)...(45 * day)
     private let info: DeviceInfo
@@ -104,7 +107,7 @@ struct SyaiExtendedActivation {
         } catch SyaiBLEPeripheral.PeripheralError.characteristicNotFound {
             // Some firmware exposes only its factory wear time.
             return nil
-        } catch SyaiBLEPeripheral.PeripheralError.writeRejected {
+        } catch SyaiBLEPeripheral.PeripheralError.writeRejected(Self.attValueNotAllowed, _) {
             throw DurationRejected.bySensor
         }
     }
