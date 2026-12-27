@@ -154,19 +154,19 @@
         }
       }
     },
-    "Couldn't find the sensor over Bluetooth. Make sure it's active and nearby." : {
+    "Couldn't find the sensor over Bluetooth. Keep your phone close to it and try again. A sensor that was stored for a long time may be asleep. Holding the top of your phone against it for a few seconds may wake it up." : {
       "comment" : "Pairing scan timed out before the selected sensor appeared.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couldn't find the sensor over Bluetooth. Make sure it's active and nearby."
+            "value" : "Couldn't find the sensor over Bluetooth. Keep your phone close to it and try again. A sensor that was stored for a long time may be asleep. Holding the top of your phone against it for a few seconds may wake it up."
           }
         },
         "sk" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "Senzor sa cez Bluetooth nepodarilo nájsť. Skontrolujte, či je aktívny a nablízku."
+            "state" : "needs_review",
+            "value" : "Senzor sa cez Bluetooth nepodarilo nájsť. Držte telefón blízko pri ňom a skúste to znova. Senzor, ktorý bol dlho skladovaný, môže spať. Priloženie hornej časti telefónu k senzoru na niekoľko sekúnd ho môže prebudiť."
           }
         }
       }

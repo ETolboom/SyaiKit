@@ -23,6 +23,7 @@ public final class SyaiPairingService {
 
     public enum Failure: Error, CustomStringConvertible {
         case noKeyGroup
+        /// A new sensor wasn't found while pairing.
         case bleNoSensorDiscovered
         /// The sensor may be in a firmware-idle power state (no interaction for ~2h
         /// drops the BLE radio). The real kit should throw this once it can
@@ -57,7 +58,7 @@ public final class SyaiPairingService {
             case .noKeyGroup:
                 return String(localized: "Missing the sensor key group. Please try again.")
             case .bleNoSensorDiscovered:
-                return String(localized: "Couldn't find the sensor over Bluetooth. Make sure it's active and nearby.")
+                return String(localized: "Couldn't find the sensor over Bluetooth. Keep your phone close to it and try again. A sensor that was stored for a long time may be asleep. Holding the top of your phone against it for a few seconds may wake it up.")
             case .sensorDormantNeedsNFC:
                 return String(localized: "Sensor is out of range or not advertising. Keep it nearby; \(Bundle.main.syaiHostAppName) will keep trying.")
             case .droppedAfterConnect:
@@ -218,6 +219,10 @@ public final class SyaiPairingService {
                             onActivated?(SyaiPendingBind(
                                 mac: identity.mac, deviceVersion: validation.deviceVersion, activatedAt: activateAttemptedAt
                             ))
+                        }
+                        // Never seen on this attempt, so it may still be asleep from storage.
+                        if case Failure.sensorDormantNeedsNFC = error, activateAttemptedAt == nil {
+                            throw Failure.bleNoSensorDiscovered
                         }
                         if let failure = error as? Failure { throw failure }
                         throw Failure.underlying("Activation failed: \(error.localizedDescription)")
