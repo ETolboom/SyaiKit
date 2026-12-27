@@ -204,6 +204,27 @@ final class SyaiServerCalibrationProviderTests: XCTestCase {
         XCTAssertEqual(provisioning.deviceInfo.preheatDuration, 1_800)
     }
 
+    func testExtendedWearIncludesWarmupAndGraceOnceForEveryCandidate() throws {
+        var body = try deviceBody()
+        body["gracePeriodTime"] = 600_000
+        body["calibrationValueK"] = "1.25"
+        body["calibrationValueB"] = "-0.5"
+        let device = try SyaiServerCalibrationProvider.provisioning(
+            fromDeviceBody: body, mac: mac, glucoseSecretKey: gsk
+        ).deviceInfo
+        XCTAssertEqual(device.k, 1.25)
+        XCTAssertEqual(device.b, -0.5)
+        let restored = try XCTUnwrap(DeviceInfo(rawValue: device.rawValue))
+        XCTAssertEqual(restored.graceDuration, 600)
+        XCTAssertEqual(restored.activeDuration, 14 * 86400)
+        for warmup in [0.0, 900, 2700] {
+            let activation = try SyaiExtendedActivation(firmware: restored.deviceVersion, info: restored, validationWarmup: warmup)
+            let extra = UInt32(max(warmup, 1800)) + 600
+            XCTAssertEqual(activation.candidates, (14...30).reversed().map { UInt32($0) * 86400 + extra })
+        }
+        XCTAssertThrowsError(try SyaiExtendedActivation(firmware: restored.deviceVersion, info: restored, validationWarmup: .infinity))
+    }
+
     func testSixteenFactoryCoefficientsAndMethodSurviveBindTakeoverAndRestore() throws {
         var device = try deviceBody()
         device.removeValue(forKey: "coefficient")

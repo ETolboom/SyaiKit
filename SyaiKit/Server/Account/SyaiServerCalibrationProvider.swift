@@ -194,22 +194,29 @@ public struct SyaiServerCalibrationProvider: CalibrationProvider {
             throw ServerError.decode("no 'preheatPeriodTime'")
         }
 
-        var deviceInfo = DeviceInfo(
+        func factoryValue(_ key: String, fallback: Double) -> Double {
+            let value = (body[key] as? NSNumber)?.doubleValue ?? (body[key] as? String).flatMap(Double.init)
+            guard let value, value.isFinite else { return fallback }
+            return value
+        }
+        let calibration = Calibration(
+            coefficients: coefficients,
+            k: factoryValue("calibrationValueK", fallback: 1),
+            b: factoryValue("calibrationValueB", fallback: fallbackB),
+            method: try glucoseMethod(for: coefficients, body: body, mac: respMac, secret: gsk)
+        )
+        let deviceInfo = DeviceInfo(
             mac: respMac,
             serialNo: body["serialNo"] as? String ?? "",
             batchNo: body["batchNo"] as? String ?? "",
             deviceType: body["deviceType"] as? String ?? "",
             deviceVersion: body["deviceVersion"] as? String ?? "",
-            coefficients: coefficients,
-            k: (body["calibrationValueK"] as? NSNumber)?.doubleValue ?? 1,
-            b: (body["calibrationValueB"] as? NSNumber)?.doubleValue ?? fallbackB,
+            calibration: calibration,
             produceTime: produceTime,
-            expireTime: nil,
             activeDuration: activeExpireTimeMs / 1000,
-            preheatDuration: preheat
+            preheatDuration: preheat,
+            graceDuration: max(0, factoryValue("gracePeriodTime", fallback: 0)) / 1000
         )
-        deviceInfo.glucoseMethod = try glucoseMethod(for: coefficients, body: body, mac: respMac, secret: gsk)
-        deviceInfo.readFactoryCalibration(body)
         let keyGroup = try parseKeyGroup(
             body: body, respMac: respMac, produceTimeRaw: produceTimeRaw, glucoseSecretKey: gsk
         )

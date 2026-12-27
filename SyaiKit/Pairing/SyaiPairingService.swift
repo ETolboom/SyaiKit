@@ -10,6 +10,8 @@ import CoreBluetooth
 import Foundation
 
 public final class SyaiPairingService {
+    public static let extendedWearDays: UInt32 = 30
+
     public enum Stage: Sendable, Equatable {
         case discoveringSensor
         case sensorFound(mac: String)

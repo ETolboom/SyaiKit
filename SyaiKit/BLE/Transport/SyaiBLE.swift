@@ -182,7 +182,9 @@ public final class SyaiBLE: @unchecked Sendable {
         materials: SyaiProvisioning,
         beforeStart: (TimeInterval?) async -> Void
     ) async throws -> TimeInterval? {
-        let activation = try SyaiExtendedActivation(firmware: pending.deviceVersion, info: materials.deviceInfo)
+        let activation = try SyaiExtendedActivation(
+            firmware: pending.deviceVersion, info: materials.deviceInfo, validationWarmup: pending.preheatDuration ?? 0
+        )
         for (index, seconds) in activation.candidates.enumerated() {
             if index > 0 { try await Task.sleep(nanoseconds: SyaiPairingService.activationRetryDelayNanos) }
             try Task.checkCancellation()

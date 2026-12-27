@@ -14,13 +14,13 @@ struct SyaiExtendedActivation {
     // ATT 0x13 explicitly rejects the value. Generic errors (including
     // 0x0E) give no reason to try another duration.
     private static let attValueNotAllowed = 0x13
-    private static let day: UInt32 = 86_400
+    static let day: UInt32 = 86_400
     private static let validSeconds = (10 * day)...(45 * day)
     private let info: DeviceInfo
     private let writesCoefficients: Bool
     let candidates: [UInt32]
 
-    init(firmware: String, info: DeviceInfo) throws {
+    init(firmware: String, info: DeviceInfo, validationWarmup: TimeInterval = 0) throws {
         guard Self.firmwareMinor(firmware) != nil,
               Self.matchesFirmware(firmware, cloud: info.deviceVersion),
               (1...255).contains(info.coefficients.count),
@@ -29,7 +29,14 @@ struct SyaiExtendedActivation {
         self.info = info
         let parseVersion = SyaiFrameParser.parseVersion(forDeviceVersion: firmware)
         writesCoefficients = SyaiFrameParser.acceptsCoefficientWrite(parseVersion: parseVersion)
-        candidates = Self.wearCandidates(rated: info.activeDuration)
+        // The duration characteristic includes warmup and grace in addition
+        // to the advertised wear period. Readback is already the full duration.
+        let extra = max(validationWarmup, info.preheatDuration) + info.graceDuration
+        let durations = Self.wearCandidates(rated: info.activeDuration).map { Double($0) + extra }
+        guard extra >= 0, durations.allSatisfy({ $0 <= Double(Self.validSeconds.upperBound) }) else {
+            throw SyaiPairingService.Failure.underlying("Invalid sensor wear duration.")
+        }
+        candidates = durations.map { UInt32($0) }
     }
 
     static func firmwareMinor(_ firmware: String) -> Int? {
@@ -51,12 +58,12 @@ struct SyaiExtendedActivation {
     }
 
     static func wearCandidates(rated: TimeInterval) -> [UInt32] {
-        let ladder = (15...30).reversed().map { UInt32($0) * day }
+        let ladder = (15...SyaiPairingService.extendedWearDays).reversed().map { $0 * day }
         let range = Double(validSeconds.lowerBound)...Double(validSeconds.upperBound)
         guard range.contains(rated) else { return ladder }
         let cloud = UInt32(rated)
         if ladder.contains(cloud) { return ladder }
-        return cloud > 30 * day ? [cloud] + ladder : ladder + [cloud]
+        return cloud > SyaiPairingService.extendedWearDays * day ? [cloud] + ladder : ladder + [cloud]
     }
 
     /// One attempt on a freshly authenticated connection. After a duration rejection,

@@ -69,7 +69,10 @@
                 try await Task.sleep(nanoseconds: 700_000_000)
             }
             var deviceInfo = Self.simulatedDeviceInfo(mac: mac)
-            if extendSensor { deviceInfo.activeDuration = 30 * 86400 }
+            if extendSensor {
+                deviceInfo.activeDuration = TimeInterval(SyaiPairingService.extendedWearDays * SyaiExtendedActivation.day)
+                    + deviceInfo.preheatDuration
+            }
             configureForSimulationIfNeeded()
             var newState = state
             newState.resetSensorSession()

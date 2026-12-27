@@ -80,7 +80,7 @@ struct SyaiPairingView: View {
                         viewModel.extendSensor.toggle()
                     } label: {
                         Label {
-                            Text("Try to extend sensor life to 30 days", comment: "Sensor life option")
+                            Text("Try to extend sensor life to \(Int(SyaiPairingService.extendedWearDays)) days", comment: "Sensor life option")
                         } icon: {
                             Image(systemName: viewModel.extendSensor ? "checkmark.square.fill" : "square")
                         }

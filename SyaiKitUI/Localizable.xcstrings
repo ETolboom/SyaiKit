@@ -3283,6 +3283,23 @@
         }
       }
     },
+    "Try to extend sensor life to %lld days" : {
+      "comment" : "Sensor life option",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try to extend sensor life to %lld days"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skúsiť predĺžiť životnosť senzora na %lld dní"
+          }
+        }
+      }
+    },
     "Use This Sensor" : {
       "comment" : "adopt bound sensor button",
       "localizations" : {
