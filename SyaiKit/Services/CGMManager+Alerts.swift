@@ -15,16 +15,12 @@ extension SyaiCGMManager {
         let issuing = shouldFire.subtracting(firingAlertConditions)
         let retracting = firingAlertConditions.subtracting(shouldFire)
         firingAlertConditions = shouldFire
-        delegateQueue?.async { [weak self] in
-            guard let self else { return }
-            let delegate = self.cgmManagerDelegate
-            Task {
-                for condition in issuing {
-                    await delegate?.issueAlert(condition.alert(managerIdentifier: Self.pluginIdentifier))
-                }
-                for condition in retracting {
-                    await delegate?.retractAlert(identifier: condition.identifier(managerIdentifier: Self.pluginIdentifier))
-                }
+        delegate.notify { delegate in
+            for condition in issuing {
+                await delegate?.issueAlert(condition.alert(managerIdentifier: Self.pluginIdentifier))
+            }
+            for condition in retracting {
+                await delegate?.retractAlert(identifier: condition.identifier(managerIdentifier: Self.pluginIdentifier))
             }
         }
     }

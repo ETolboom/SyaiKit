@@ -22,12 +22,15 @@ private final class HostStub: CGMManagerDelegate, @unchecked Sendable {
     var receivedReadings: [String] { queue.sync { readings } }
 
     func cgmManagerDidUpdateState(_ manager: CGMManager) {
-        saves += 1
-        saved = manager.rawState
+        queue.sync {
+            saves += 1
+            saved = manager.rawState
+        }
     }
 
     func cgmManager(_: CGMManager, hasNew result: CGMReadingResult) {
-        if case let .newData(samples) = result { readings += samples.map(\.syncIdentifier) }
+        guard case let .newData(samples) = result else { return }
+        queue.sync { readings += samples.map(\.syncIdentifier) }
     }
 
     func startDateToFilterNewData(for _: CGMManager) -> Date? { nil }
@@ -52,9 +55,13 @@ private final class HostStub: CGMManagerDelegate, @unchecked Sendable {
     private let host = HostStub()
 
     private func attach(_ manager: SyaiCGMManager) -> SyaiCGMManager {
-        manager.delegateQueue = host.queue
         manager.cgmManagerDelegate = host
         return manager
+    }
+
+    /// Waits until the host has received everything sent so far.
+    private func delivered(_ manager: SyaiCGMManager) async {
+        await manager.delegate.notify { _ in }.value
     }
 
     private func reading(
@@ -69,22 +76,24 @@ private final class HostStub: CGMManagerDelegate, @unchecked Sendable {
         )
     }
 
-    func testSavesOncePerFiveMinutePoint() {
+    func testSavesOncePerFiveMinutePoint() async {
         let manager = attach(SyaiCGMManager())
         var savedAt: [UInt16] = []
         for sequence: UInt16 in 96 ... 115 {
             let before = host.saveCount
             manager.ingest(reading(sequence))
+            await delivered(manager)
             savedAt += Array(repeating: sequence, count: host.saveCount - before)
         }
         XCTAssertEqual(savedAt, [100, 105, 110, 115])
     }
 
     /// Readings that weren't saved come back through backfill, and none is sent twice.
-    func testRelaunchContinuesFromTheLastSave() throws {
+    func testRelaunchContinuesFromTheLastSave() async throws {
         let first = attach(SyaiCGMManager())
         for sequence: UInt16 in 96 ... 100 { first.ingest(reading(sequence)) }
-        XCTAssertEqual(host.saveCount, 1) // also waits for the host to read the state
+        await delivered(first) // the host reads the state when it gets the call
+        XCTAssertEqual(host.saveCount, 1)
         for sequence: UInt16 in 101 ... 103 { first.ingest(reading(sequence)) }
 
         let second = attach(try XCTUnwrap(SyaiCGMManager(rawState: host.savedState)))
@@ -93,40 +102,47 @@ private final class HostStub: CGMManagerDelegate, @unchecked Sendable {
         second.ingest(reading(104))
         for sequence: UInt16 in 101 ... 103 { second.ingest(reading(sequence, source: .historicalBackfill)) }
         second.ingest(reading(105))
+        await delivered(second)
 
         XCTAssertEqual(host.receivedReadings.map { $0.split(separator: "-").last }, ["100", "105"])
     }
 
-    func testPointCompletedByBackfillIsSavedOnceItIsSent() {
+    func testPointCompletedByBackfillIsSavedOnceItIsSent() async {
         let manager = attach(SyaiCGMManager())
         for sequence: UInt16 in [96, 97, 99, 100] { manager.ingest(reading(sequence)) }
+        await delivered(manager)
         XCTAssertEqual(host.saveCount, 0, "still waiting for 98")
         manager.ingest(reading(98, source: .historicalBackfill))
+        await delivered(manager)
         XCTAssertEqual(host.saveCount, 0)
         manager.flushPendingBackfill()
+        await delivered(manager)
         XCTAssertEqual(host.receivedReadings.count, 1)
         XCTAssertEqual(host.saveCount, 1)
     }
 
-    func testPointThatNeverCompletesDoesNotStopSaving() {
+    func testPointThatNeverCompletesDoesNotStopSaving() async {
         let manager = attach(SyaiCGMManager())
         for sequence: UInt16 in 96 ... 125 where sequence % 5 != 3 { manager.ingest(reading(sequence)) }
+        await delivered(manager)
         XCTAssertTrue(host.receivedReadings.isEmpty)
         XCTAssertEqual(host.saveCount, 4, "24 records, saved every fifth")
     }
 
     /// The host only looks at the status again after a save.
-    func testSensorIssueReachesTheHostRightAway() {
+    func testSensorIssueReachesTheHostRightAway() async {
         let manager = attach(SyaiCGMManager())
         manager.ingest(reading(96))
         manager.ingest(reading(97, blocked: true))
+        await delivered(manager)
         XCTAssertEqual(host.saveCount, 1)
     }
 
-    func testSensorFailureIsSavedRightAway() throws {
+    func testSensorFailureIsSavedRightAway() async throws {
         let manager = attach(SyaiCGMManager())
         manager.ingest(reading(96))
         manager.markSensorFailed(SyaiSensorFault(kind: .signalImplausible, raw: Data(), receivedAt: Date()))
+        await delivered(manager)
         XCTAssertEqual(host.saveCount, 1)
         XCTAssertEqual(CGMManagerState(rawValue: host.savedState)?.sensorFault, .signalImplausible)
     }
