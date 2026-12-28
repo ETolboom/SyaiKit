@@ -311,6 +311,11 @@ extension SyaiBLEPeripheral: CBPeripheralDelegate {
 
         pendingWrites[characteristic.uuid] = waiting
         guard let error else { return cont.resume() }
-        cont.resume(throwing: PeripheralError.writeError(error as NSError))
+        let failure = error as NSError
+        if failure.domain == CBATTErrorDomain {
+            let code = String(format: "0x%02X", failure.code)
+            logger.warning("GATT write to \(SyaiGATT.name(for: characteristic.uuid)) failed with ATT \(code)")
+        }
+        cont.resume(throwing: PeripheralError.writeError(failure))
     }
 }
