@@ -65,12 +65,12 @@ public struct SyaiServerDeviceBinder: Sendable {
     }
 
     func bindForPreparation(mac: String, firmware: String) async throws -> SyaiProvisioning {
-        let preparedAt = Date()
+        let activeTime = Self.activeTimeMillis(Date())
         return try await sessionRetrying.run(client: client, backend: backend) { client, backend in
-            try await client.ensureAccessToken(bypassKnownLockout: true)
             guard let userId = backend.userId else { throw BindError.notConfigured }
-            let requestBody = Self.preparationBindBody(mac: mac, firmware: firmware, userId: userId, preparedAt: preparedAt)
-            let data = try await client.envelopedPOST(path: "deviceBind/composite/bindV3", body: requestBody)
+            let data = try await client.postBind(
+                mac: mac, deviceVersion: firmware, activeTime: activeTime, type: .preparation(userId: userId)
+            )
             let body = try SyaiServerCalibrationProvider.okDataObject(data)
             let record = SyaiBindResult.sensorRecord(in: body)
             guard let responseMAC = record["mac"] as? String, responseMAC.caseInsensitiveCompare(mac) == .orderedSame else {
@@ -80,14 +80,7 @@ public struct SyaiServerDeviceBinder: Sendable {
         }
     }
 
-    static func preparationBindBody(mac: String, firmware: String, userId: String, preparedAt: Date) -> [String: Any] {
-        [
-            "mac": mac, "deviceType": "cgm", "deviceVersion": firmware,
-            "userId": userId, "activeTime": activeTimeMillis(preparedAt), "newBindType": 2
-        ]
-    }
-
-    private static func activeTimeMillis(_ date: Date) -> Int {
+    static func activeTimeMillis(_ date: Date) -> Int {
         Int(date.timeIntervalSince1970 * 1000)
     }
 
@@ -128,6 +121,26 @@ public struct SyaiServerDeviceBinder: Sendable {
     }
 }
 
+enum SyaiBindType: Sendable {
+    case standard(stateInfo: String)
+    case preparation(userId: String)
+
+    func body(mac: String, deviceVersion: String, activeTime: Int) -> [String: Any] {
+        var body: [String: Any] = [
+            "mac": mac, "deviceType": "cgm", "deviceVersion": deviceVersion, "activeTime": activeTime
+        ]
+        switch self {
+        case let .standard(stateInfo):
+            body["newBindType"] = 1
+            body["deviceInfo"] = stateInfo
+        case let .preparation(userId):
+            body["newBindType"] = 2
+            body["userId"] = userId
+        }
+        return body
+    }
+}
+
 public extension SyaiEnvelopedClient {
     /// `POST deviceBind/composite/bindV3`, registers `mac` to the logged-in
     /// account. Body `{mac, deviceType, deviceVersion, activeTime, newBindType,
@@ -140,19 +153,22 @@ public extension SyaiEnvelopedClient {
         activeTime: Int = 0,
         stateInfo: String = ""
     ) async throws -> SyaiBindResult {
+        let data = try await postBind(
+            mac: mac, deviceVersion: deviceVersion, activeTime: activeTime, type: .standard(stateInfo: stateInfo)
+        )
+        return SyaiBindResult.parse(decryptedResponse: data)
+    }
+
+    fileprivate func postBind(
+        mac: String, deviceVersion: String, activeTime: Int, type: SyaiBindType
+    ) async throws -> Data {
         guard backend.isConfigured else { throw TransportError.notConfigured }
         // Pairing has no offline fallback so always try fresh.
         try await ensureAccessToken(bypassKnownLockout: true)
-        let body: [String: Any] = [
-            "mac": mac,
-            "deviceType": "cgm",
-            "deviceVersion": deviceVersion,
-            "activeTime": activeTime,
-            "newBindType": 1,
-            "deviceInfo": stateInfo
-        ]
-        let data = try await envelopedPOST(path: "deviceBind/composite/bindV3", body: body)
-        return SyaiBindResult.parse(decryptedResponse: data)
+        return try await envelopedPOST(
+            path: "deviceBind/composite/bindV3",
+            body: type.body(mac: mac, deviceVersion: deviceVersion, activeTime: activeTime)
+        )
     }
 
     /// `PUT deviceBind/unBindDevice`, the counterpart to `bind`: releases `mac`
