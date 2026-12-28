@@ -184,10 +184,16 @@ final class SyaiGlucoseDecoderTests: XCTestCase {
     func testSixteenCoefficientProfileCannotPublishWithoutAValidMethodResult() {
         let coefficients = Array(repeating: 1.0, count: 16)
         let raw = SyaiGlucoseDecoder.RawChannels(v0: 100, v1: 20, v2: 10000)
-        for method in [nil, "V0 0 dv", "0", "0.099", "C14 C15"] as [String?] {
+        for method in [nil, "V0 0 dv", "0", "0.099", "1e100", "C14 C15"] as [String?] {
             let calibration = Calibration(coefficients: coefficients, k: 1, b: 0, method: method)
             XCTAssertThrowsError(try SyaiGlucoseDecoder().glucose(from: raw, calibration: calibration))
         }
+    }
+
+    func testInvalidReadingFromFourteenCoefficientMethodDoesNotRetryWithBuiltInFormula() {
+        let calibration = Calibration(coefficients: Calibration.appDefaultCoefficientsFixture, k: 1, b: 0, method: "V0 V1 dv")
+        let raw = SyaiGlucoseDecoder.RawChannels(v0: 100, v1: 0, v2: 10000)
+        XCTAssertThrowsError(try SyaiGlucoseDecoder().glucose(from: raw, calibration: calibration))
     }
 
     func testCalibrationKAndBHaveNoEffect() throws {

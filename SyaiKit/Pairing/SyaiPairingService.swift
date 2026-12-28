@@ -338,6 +338,8 @@ public final class SyaiPairingService {
             throw Failure.accountLoggedOutElsewhere
         } catch let error as SyaiEnvelopedClient.TransportError where error.isAccountLoggedInElsewhere {
             throw Failure.accountLoggedOutElsewhere
+        } catch let SyaiServerCalibrationProvider.ServerError.invalidMethod(message) {
+            throw Failure.awaitingSensorRecord(message)
         } catch {
             // The preparation bind can also supply the sensor record.
         }
@@ -398,6 +400,8 @@ public final class SyaiPairingService {
         if let bindResult, bindResult.isSuccess {
             do {
                 provisioning = try binder.provisioning(from: bindResult, mac: mac)
+            } catch let SyaiServerCalibrationProvider.ServerError.invalidMethod(message) {
+                throw Failure.awaitingSensorRecord(message)
             } catch {
                 logger.warning("bind response has no usable sensor record: \(error)")
                 lastProblem = "\(error)"

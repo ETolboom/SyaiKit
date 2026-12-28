@@ -225,6 +225,45 @@ final class SyaiServerCalibrationProviderTests: XCTestCase {
         XCTAssertThrowsError(try SyaiExtendedActivation(firmware: restored.deviceVersion, info: restored, validationWarmup: .infinity))
     }
 
+    func testFourteenCoefficientsUseChangedServerMethodAfterBindTakeoverAndRestore() throws {
+        var body = try deviceBody()
+        let method = "V0 C13 ml 1 rd"
+        body["method"] = try encrypt(method, time: coeffUpdateTime + 1)
+        body["methodUpdateTime"] = coeffUpdateTime + 1
+        let bound = try SyaiServerCalibrationProvider.provisioning(fromDeviceBody: body, mac: mac, glucoseSecretKey: gsk)
+        let takeover = try SyaiBoundSensorLookup.parse(body: body, glucoseSecretKey: gsk)
+        for device in [bound.deviceInfo, takeover.deviceInfo] {
+            let restored = try XCTUnwrap(DeviceInfo(rawValue: device.rawValue))
+            XCTAssertEqual(restored.glucoseMethod, method)
+            let glucose = try SyaiGlucoseDecoder().glucose(from: .init(v0: 6.25, v1: 20, v2: 10000), calibration: restored.calibration)
+            XCTAssertEqual(glucose.rawGlucoseMgDL, 113) // 6.25 → 6.3 mmol/L
+        }
+    }
+
+    func testFourteenCoefficientsKeepBuiltInForAbsentOrEquivalentMethod() throws {
+        var body = try deviceBody()
+        body["methodUpdateTime"] = coeffUpdateTime
+        for method in [nil, SyaiGlucoseDecoder.mmolProgram, "  " + SyaiGlucoseDecoder.glucoseProgram + ";"] {
+            body["method"] = try method.map { try encrypt($0, time: coeffUpdateTime) }
+            let bound = try SyaiServerCalibrationProvider.provisioning(fromDeviceBody: body, mac: mac, glucoseSecretKey: gsk)
+            XCTAssertNil(bound.deviceInfo.calibration.sensorProgram)
+        }
+    }
+
+    func testFourteenCoefficientsNeverHideAnInvalidServerMethod() throws {
+        var body = try deviceBody()
+        body["methodUpdateTime"] = coeffUpdateTime
+        for blob in ["not base64", try encrypt("C14", time: coeffUpdateTime), try encrypt("V0 ad", time: coeffUpdateTime)] {
+            body["method"] = blob
+            XCTAssertThrowsError(try SyaiServerCalibrationProvider.provisioning(fromDeviceBody: body, mac: mac, glucoseSecretKey: gsk)) {
+                guard case SyaiServerCalibrationProvider.ServerError.invalidMethod = $0 else { return XCTFail("Unexpected error: \($0)") }
+            }
+        }
+        body["method"] = try encrypt("V0", time: coeffUpdateTime)
+        body["methodUpdateTime"] = nil
+        XCTAssertThrowsError(try SyaiBoundSensorLookup.parse(body: body, glucoseSecretKey: gsk))
+    }
+
     func testSixteenFactoryCoefficientsAndMethodSurviveBindTakeoverAndRestore() throws {
         var device = try deviceBody()
         device.removeValue(forKey: "coefficient")

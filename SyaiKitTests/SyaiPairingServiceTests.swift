@@ -32,6 +32,20 @@ final class SyaiPairingServiceTests: XCTestCase {
         XCTAssertEqual(reused, materials)
     }
 
+    func testPreparationDoesNotReplaceAnInvalidMethodWithAnotherBind() async throws {
+        do {
+            _ = try await SyaiPairingService.preparationMaterials(for: "AABB") {
+                throw SyaiServerCalibrationProvider.ServerError.invalidMethod("bad method")
+            } bind: {
+                XCTFail("Unexpected bind")
+                throw CancellationError()
+            }
+            XCTFail("Expected failure")
+        } catch let SyaiPairingService.Failure.awaitingSensorRecord(message) {
+            XCTAssertEqual(message, "bad method")
+        }
+    }
+
     func testPreparationStopsOnCancellationOrRevokedSession() async {
         let errors: [Error] = [CancellationError(), URLError(.cancelled), SyaiEnvelopedClient.TransportError.accountLockedOutElsewhere,
                                SyaiEnvelopedClient.TransportError.sessionRejected("AuthFailed_LoginElsewhere")]

@@ -14,13 +14,15 @@ public struct SyaiGlucoseDecoder {
     /// The program below inlines it as a literal; the tests pin the two in sync.
     public static let mmolToMgDL = 18.01559
 
-    public static let glucoseProgram =
+    static let mmolProgram =
         "V1 C0 ad C1 ml C2 ad;" +
         "V0 R0 2 pw dv;" +
         "C3 0 ml C4 R1 2 pw ml ad C5 R1 ml ad C6 ad;" +
         "C7 R2 2 pw ml C8 R2 ml ad C9 ad;" +
         "C10 V2 86400 dv C11 ml sb V2 C12 1 le ml V2 C12 1 gt C13 ml ad;" +
-        "R3 R4 ml 1 rd 18.01559 ml 0 rd"
+        "R3 R4 ml 1 rd"
+
+    public static let glucoseProgram = mmolProgram + " 18.01559 ml 0 rd"
 
     public struct RawChannels: Equatable, Sendable {
         public let v0: Double
@@ -61,6 +63,11 @@ public struct SyaiGlucoseDecoder {
     }
 
     private static let builtInProgram = SyaiRPNEvaluator.Program(glucoseProgram)
+    private static let builtInMmolProgram = SyaiRPNEvaluator.Program(mmolProgram)
+
+    static func matchesBuiltInMethod(_ method: SyaiRPNEvaluator.Program) -> Bool {
+        method == builtInMmolProgram || method == builtInProgram
+    }
 
     public init() {}
 
@@ -69,16 +76,15 @@ public struct SyaiGlucoseDecoder {
         // not crash the host app.
         let program: SyaiRPNEvaluator.Program
         let mode: SyaiRPNEvaluator.Mode
-        switch calibration.coefficients.count {
-        case 14:
-            program = Self.builtInProgram
-            mode = .builtIn
-        case 16:
-            guard let method = calibration.sensorProgram else { throw DecodeError.missingSensorMethod }
+        let count = calibration.coefficients.count
+        guard count == 14 || count == 16 else { throw DecodeError.wrongCoefficientCount(count) }
+        if let method = calibration.sensorProgram {
             program = method
             mode = .sensorMethod
-        default:
-            throw DecodeError.wrongCoefficientCount(calibration.coefficients.count)
+        } else {
+            guard count == 14 else { throw DecodeError.missingSensorMethod }
+            program = Self.builtInProgram
+            mode = .builtIn
         }
         let env = SyaiRPNEvaluator.Environment(v: [raw.v0, raw.v1, raw.v2], c: calibration.coefficients)
         let result = try SyaiRPNEvaluator.evaluateProgram(program, environment: env, mode: mode)
@@ -95,6 +101,8 @@ public struct SyaiGlucoseDecoder {
         // as an ordinary in-range reading — and crash HKQuantity on the dosing
         // path. A non-finite result is a decode failure; drop the frame.
         guard rawGlucose.isFinite else { throw DecodeError.nonFiniteGlucose }
+        // Logging and spike filtering convert the raw reading to an integer.
+        guard Int(exactly: rawGlucose) != nil else { throw DecodeError.invalidSensorGlucose }
 
         let condition: GlucoseSample.Condition?
         let clamped: Double

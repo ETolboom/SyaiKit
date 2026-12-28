@@ -51,10 +51,10 @@ struct SyaiRPNEvaluator {
                 .map { $0.split(whereSeparator: { $0.isWhitespace }).map(Instruction.init) }
         }
 
-        static func == (lhs: Self, rhs: Self) -> Bool { lhs.source == rhs.source }
+        static func == (lhs: Self, rhs: Self) -> Bool { lhs.statements == rhs.statements }
     }
 
-    fileprivate enum Instruction: Sendable {
+    fileprivate enum Instruction: Equatable, Sendable {
         case comparison(Comparison)
         case binary(BinaryOp)
         case round
@@ -73,9 +73,9 @@ struct SyaiRPNEvaluator {
 
     enum Mode { case builtIn, validateMethod, sensorMethod }
 
-    static func validateSensorMethod(_ method: String, coefficients: [Double]) throws {
+    static func validateSensorMethod(_ method: Program, coefficients: [Double]) throws {
         // Check register references and stack shape without relying on a particular sensor reading.
-        _ = try evaluateProgram(Program(method), environment: Environment(v: [0, 0, 0], c: coefficients), mode: .validateMethod)
+        _ = try evaluateProgram(method, environment: Environment(v: [0, 0, 0], c: coefficients), mode: .validateMethod)
     }
 
     static func evaluateProgram(_ program: Program, environment: Environment, mode: Mode = .builtIn) throws -> Double {

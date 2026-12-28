@@ -6,6 +6,7 @@
 //  Licensed under the MIT License. See LICENSE in the project root.
 //
 
+import CryptoKit
 import Foundation
 
 /// The server side of activating a factory sensor, the one genuine online
@@ -46,12 +47,13 @@ public struct SyaiServerCalibrationProvider: CalibrationProvider {
         case noSecretKey
         case business(code: String)
         case decode(String)
+        case invalidMethod(String)
         public var description: String {
             switch self {
             case .notConfigured: return String(localized: "Syai backend credentials not configured (log in first).")
             case .noSecretKey: return String(localized: "Missing glucoseSecretKey (needed to decipher coefficients). Log in again.")
             case let .business(c): return Self.describeBusiness(code: c)
-            case let .decode(m): return String(localized: "Couldn't decode the server's sensor record: \(m).")
+            case let .decode(m), let .invalidMethod(m): return String(localized: "Couldn't decode the server's sensor record: \(m).")
             }
         }
 
@@ -223,24 +225,36 @@ public struct SyaiServerCalibrationProvider: CalibrationProvider {
         return SyaiProvisioning(deviceInfo: deviceInfo, keyGroup: keyGroup)
     }
 
-    /// The built-in program is specific to the 14-coefficient calibration.
+    /// Only the 14-coefficient profile has a built-in fallback. A supplied
+    /// but unreadable method must not be mistaken for an absent one.
     static func glucoseMethod(for coefficients: [Double], body: [String: Any], mac: String, secret: String) throws -> String? {
-        guard coefficients.count == 16 else { return nil }
-        guard let blob = body["method"] as? String, !blob.isEmpty, let cipher = Data(base64Encoded: blob),
+        guard let field = body["method"], !(field is NSNull), (field as? String) != "" else {
+            guard coefficients.count == 14 else {
+                throw ServerError.decode("missing glucose method for the 16-coefficient calibration")
+            }
+            logger.info("Glucose method: built-in (no server method)")
+            return nil
+        }
+        guard let blob = field as? String, let cipher = Data(base64Encoded: blob),
               let timestamp = (body["methodUpdateTime"] as? NSNumber)?.int64Value else {
-            throw ServerError.decode("missing glucose method for the 16-coefficient calibration")
+            throw ServerError.invalidMethod("invalid glucose method or missing update time")
         }
         let key = SyaiCoefficientDecipher.deriveKey(glucoseSecretKey: secret, coeffUpdateTime: timestamp, mac: mac)
         guard let plain = try? AESECB().decryptECB_PKCS7(cipher, keyUTF8: key),
               let method = String(data: plain, encoding: .utf8) else {
-            throw ServerError.decode("could not decipher the sensor's glucose method")
+            throw ServerError.invalidMethod("could not decipher the sensor's glucose method")
         }
+        let program = SyaiRPNEvaluator.Program(method)
         do {
-            try SyaiRPNEvaluator.validateSensorMethod(method, coefficients: coefficients)
+            try SyaiRPNEvaluator.validateSensorMethod(program, coefficients: coefficients)
         } catch {
-            throw ServerError.decode("unsupported glucose method: \(error)")
+            throw ServerError.invalidMethod("unsupported glucose method: \(error)")
         }
-        return method
+        let useBuiltIn = coefficients.count == 14 && SyaiGlucoseDecoder.matchesBuiltInMethod(program)
+        let id = (body["methodId"] as? NSNumber)?.stringValue ?? "unknown"
+        let hash = SHA256.hash(data: plain).prefix(8).map { String(format: "%02x", $0) }.joined()
+        logger.info("Glucose method: id=\(id) updated=\(timestamp) sha256=\(hash) builtIn=\(useBuiltIn)")
+        return useBuiltIn ? nil : method
     }
 
     /// The `data` object of an `OK` response; a non-OK code surfaces as `.business`.
