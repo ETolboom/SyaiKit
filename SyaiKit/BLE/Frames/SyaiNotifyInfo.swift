@@ -80,9 +80,14 @@ public enum SyaiNotifyInfo {
 
         case 0x7707:
             // Long form is 6 bytes; the sensor also emits a 2-byte short form with
-            // just the interval.
+            // just the interval. Some firmware (seen on V1.5 and V1.7) also sends a
+            // 4-byte form: the interval, then two bytes that have only been seen as zero.
+            // They don't look like the delay (the long form for the same interval of 390
+            // carries delay 4), so they aren't reported as one, and a non-zero value stays
+            // malformed so it shows up in the log.
             switch body.count {
             case 6: return .intervalInfo(interval: le16(body, 0), delay: le16(body, 2), timeout: le16(body, 4))
+            case 4 where le16(body, 2) == 0: return .intervalInfo(interval: le16(body, 0), delay: nil, timeout: nil)
             case 2: return .intervalInfo(interval: le16(body, 0), delay: nil, timeout: nil)
             default: return .malformed(header: header, hex: hex(body))
             }

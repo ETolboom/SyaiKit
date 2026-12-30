@@ -79,6 +79,29 @@ final class SyaiNotifyInfoTests: XCTestCase {
         XCTAssertEqual(other.content, .intervalInfo(interval: 45, delay: nil, timeout: nil))
     }
 
+    /// Frames from V1.5 sensor logs: the 4-byte form next to the 6-byte form for the same
+    /// interval. For 390 the long form carries delay 4 while the 4-byte form ends in zeros,
+    /// so those two bytes aren't reported as the delay.
+    func testIntervalInfoFourByteFormFromSensorLogs() throws {
+        let logged: [(hex: String, content: SyaiNotifyInfo.Content)] = [
+            ("07771e000000", .intervalInfo(interval: 30, delay: nil, timeout: nil)),
+            ("07771e0000008813", .intervalInfo(interval: 30, delay: 0, timeout: 5000)),
+            ("077786010000", .intervalInfo(interval: 390, delay: nil, timeout: nil)),
+            ("0777860104007017", .intervalInfo(interval: 390, delay: 4, timeout: 6000))
+        ]
+        for (hex, content) in logged {
+            let frame = try XCTUnwrap(SyaiNotifyInfo.decode(data(hex)), "failed to decode \(hex)")
+            XCTAssertEqual(frame.content, content, hex)
+        }
+    }
+
+    /// Constructed, not from a log: a non-zero value in the last two bytes has never been
+    /// seen, so it must stay malformed and stand out.
+    func testIntervalInfoFourByteFormWithUnknownTailStaysMalformed() throws {
+        let unknown = try XCTUnwrap(SyaiNotifyInfo.decode(data("077786010400")))
+        XCTAssertEqual(unknown.content, .malformed(header: 0x7707, hex: "86010400"))
+    }
+
     /// The coefficient-echo body carries a **2-byte trailing CRC** (so it is not a
     /// clean multiple of 4), and that CRC covers the *original write frame* —
     /// `09 ‖ count ‖ floats` — including the two bytes the echo strips.
@@ -138,7 +161,8 @@ final class SyaiNotifyInfoTests: XCTestCase {
         let captured = [
             "0477973d130013100000b53d130013100000d43d1300131000002f3e130013100000a33e130016100000",
             "04779153130013100000ea53130016100000d55113001310000098521300131000005d53130013100000",
-            "0777860104007017", "07778601", "07772d00"
+            "0777860104007017", "07778601", "07772d00",
+            "07771e000000", "077786010000", "07771e0000008813"
         ]
         for hex in captured {
             let frame = try XCTUnwrap(SyaiNotifyInfo.decode(data(hex)), "failed to decode \(hex)")
