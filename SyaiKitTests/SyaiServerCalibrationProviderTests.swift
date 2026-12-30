@@ -90,6 +90,7 @@ final class SyaiServerCalibrationProviderTests: XCTestCase {
         )
         XCTAssertEqual(validation.deviceVersion, "V1.7.SH22601.3")
         XCTAssertNil(validation.coefficients)
+        XCTAssertNil(validation.preheatDuration)
     }
 
     func testValidationKeepsCoefficientsWhenPresent() throws {
@@ -97,6 +98,62 @@ final class SyaiServerCalibrationProviderTests: XCTestCase {
             response(deviceBody()), mac: mac, glucoseSecretKey: gsk
         )
         XCTAssertEqual(validation.coefficients?[5], 0.5212)
+        XCTAssertEqual(validation.preheatDuration, 1800)
+    }
+
+    func testFreshStartKeepsValidationWarmupWhenBindReportsZero() throws {
+        var body = try deviceBody()
+        body["preheatPeriodTime"] = 2_700_000
+        let validation = try SyaiServerCalibrationProvider.parseValidation(
+            response(body), mac: mac, glucoseSecretKey: gsk
+        )
+        let pending = SyaiPendingBind(mac: mac, deviceVersion: validation.deviceVersion, activatedAt: Date(),
+                                      preheatDuration: validation.preheatDuration)
+        body["preheatPeriodTime"] = 0
+        var device = try SyaiServerCalibrationProvider.provisioning(
+            fromDeviceBody: body, mac: mac, glucoseSecretKey: gsk
+        ).deviceInfo
+        pending.applyWarmup(to: &device, logger: SyaiLogger(category: "Test"))
+        XCTAssertEqual(device.preheatDuration, 2700)
+    }
+
+    @MainActor func testExtendedWarmupSurvivesRetryAndShortSecondBind() async throws {
+        var pending = SyaiPendingBind(mac: mac, deviceVersion: "V1.7", activatedAt: Date(),
+                                      preparationPeripheral: UUID(), preheatDuration: 900)
+        var body = try deviceBody()
+        let preparation = try SyaiServerCalibrationProvider.provisioning(
+            fromDeviceBody: body, mac: mac, glucoseSecretKey: gsk
+        )
+        XCTAssertTrue(pending.keepLongerWarmup(preparation.deviceInfo.preheatDuration))
+        let saved = SyaiSensorStore(pendingBind: pending)
+        var resumed = try XCTUnwrap(SyaiSensorStore(rawValue: saved.rawValue)?.pendingBind)
+        XCTAssertEqual(resumed.preheatDuration, 1800)
+        XCTAssertFalse(resumed.keepLongerWarmup(0))
+
+        let manager = SyaiCGMManager()
+        for milliseconds in [0, 1800, 900_000] {
+            body["preheatPeriodTime"] = milliseconds
+            var device = try SyaiServerCalibrationProvider.provisioning(
+                fromDeviceBody: body, mac: mac, glucoseSecretKey: gsk
+            ).deviceInfo
+            resumed.applyWarmup(to: &device, logger: SyaiLogger(category: "Test"))
+            var state = CGMManagerState()
+            state.sensors.adopt(device, keyGroup: preparation.keyGroup, peripheralID: nil, activatedAt: resumed.activatedAt)
+            XCTAssertEqual(state.preheatDuration, 1800)
+            manager.state = state
+            for source in [GlucoseSample.Source.realtime, .historicalBackfill] {
+                manager.ingest(GlucoseSample(
+                    date: Date(), valueMgDL: 175, trend: .stable, rateOfChangeMgDLPerMinute: nil,
+                    sequence: 0, rawBaseMgDL: 175, elapsedSeconds: 62, source: source
+                ))
+            }
+            XCTAssertEqual(manager.state.latestElapsedSeconds, 62)
+            XCTAssertTrue(manager.state.recentSamples.isEmpty)
+            XCTAssertNil(manager.state.latestForwardedToLoopAt)
+            XCTAssertTrue(SyaiCGMManager.isWarmup(elapsedSeconds: 1800, preheatDuration: state.preheatDuration))
+            XCTAssertFalse(SyaiCGMManager.isWarmup(elapsedSeconds: 1802, preheatDuration: state.preheatDuration))
+            XCTAssertEqual(SyaiCGMManager.firstBackfillableSequence(preheatDuration: device.preheatDuration), 30)
+        }
     }
 
     func testValidationSurfacesBusinessCode() {
@@ -145,6 +202,102 @@ final class SyaiServerCalibrationProviderTests: XCTestCase {
         XCTAssertEqual(provisioning.keyGroup.raw, Data(repeating: 0x0F, count: 96))
         XCTAssertEqual(provisioning.deviceInfo.activeDuration, 1_209_600)
         XCTAssertEqual(provisioning.deviceInfo.preheatDuration, 1_800)
+    }
+
+    func testExtendedWearIncludesWarmupAndGraceOnceForEveryCandidate() throws {
+        var body = try deviceBody()
+        body["gracePeriodTime"] = 600_000
+        body["calibrationValueK"] = "1.25"
+        body["calibrationValueB"] = "-0.5"
+        let device = try SyaiServerCalibrationProvider.provisioning(
+            fromDeviceBody: body, mac: mac, glucoseSecretKey: gsk
+        ).deviceInfo
+        XCTAssertEqual(device.k, 1.25)
+        XCTAssertEqual(device.b, -0.5)
+        let restored = try XCTUnwrap(DeviceInfo(rawValue: device.rawValue))
+        XCTAssertEqual(restored.graceDuration, 600)
+        XCTAssertEqual(restored.activeDuration, 14 * 86400)
+        for warmup in [0.0, 900, 2700] {
+            let activation = try SyaiExtendedActivation(firmware: restored.deviceVersion, info: restored, validationWarmup: warmup)
+            let extra = UInt32(max(warmup, 1800)) + 600
+            XCTAssertEqual(activation.candidates, (14...30).reversed().map { UInt32($0) * 86400 + extra })
+        }
+        XCTAssertThrowsError(try SyaiExtendedActivation(firmware: restored.deviceVersion, info: restored, validationWarmup: .infinity))
+    }
+
+    func testFourteenCoefficientsUseChangedServerMethodAfterBindTakeoverAndRestore() throws {
+        var body = try deviceBody()
+        let method = "V0 C13 ml 1 rd"
+        body["method"] = try encrypt(method, time: coeffUpdateTime + 1)
+        body["methodUpdateTime"] = coeffUpdateTime + 1
+        let bound = try SyaiServerCalibrationProvider.provisioning(fromDeviceBody: body, mac: mac, glucoseSecretKey: gsk)
+        let takeover = try SyaiBoundSensorLookup.parse(body: body, glucoseSecretKey: gsk)
+        for device in [bound.deviceInfo, takeover.deviceInfo] {
+            let restored = try XCTUnwrap(DeviceInfo(rawValue: device.rawValue))
+            XCTAssertEqual(restored.glucoseMethod, method)
+            let glucose = try SyaiGlucoseDecoder().glucose(from: .init(v0: 6.25, v1: 20, v2: 10000), calibration: restored.calibration)
+            XCTAssertEqual(glucose.rawGlucoseMgDL, 113) // 6.25 → 6.3 mmol/L
+        }
+    }
+
+    func testFourteenCoefficientsKeepBuiltInForAbsentOrEquivalentMethod() throws {
+        var body = try deviceBody()
+        body["methodUpdateTime"] = coeffUpdateTime
+        for method in [nil, SyaiGlucoseDecoder.mmolProgram, "  " + SyaiGlucoseDecoder.glucoseProgram + ";"] {
+            body["method"] = try method.map { try encrypt($0, time: coeffUpdateTime) }
+            let bound = try SyaiServerCalibrationProvider.provisioning(fromDeviceBody: body, mac: mac, glucoseSecretKey: gsk)
+            XCTAssertNil(bound.deviceInfo.calibration.sensorProgram)
+        }
+    }
+
+    func testFourteenCoefficientsNeverHideAnInvalidServerMethod() throws {
+        var body = try deviceBody()
+        body["methodUpdateTime"] = coeffUpdateTime
+        for blob in ["not base64", try encrypt("C14", time: coeffUpdateTime), try encrypt("V0 ad", time: coeffUpdateTime)] {
+            body["method"] = blob
+            XCTAssertThrowsError(try SyaiServerCalibrationProvider.provisioning(fromDeviceBody: body, mac: mac, glucoseSecretKey: gsk)) {
+                guard case SyaiServerCalibrationProvider.ServerError.invalidMethod = $0 else { return XCTFail("Unexpected error: \($0)") }
+            }
+        }
+        body["method"] = try encrypt("V0", time: coeffUpdateTime)
+        body["methodUpdateTime"] = nil
+        XCTAssertThrowsError(try SyaiBoundSensorLookup.parse(body: body, glucoseSecretKey: gsk))
+    }
+
+    func testSixteenFactoryCoefficientsAndMethodSurviveBindTakeoverAndRestore() throws {
+        var device = try deviceBody()
+        device.removeValue(forKey: "coefficient")
+        let methodTime = coeffUpdateTime + 7000
+        let method = "V0 C14 dv;R0 C15 ad;R1 1 rd"
+        let fields: [String: Any] = [
+            "coefficient": try encrypt(batchCSV + ",100,1.5", time: coeffUpdateTime),
+            "coeffUpdateTime": coeffUpdateTime,
+            "method": try encrypt(method, time: methodTime), "methodUpdateTime": methodTime
+        ]
+        let result = SyaiBindResult.parse(decryptedResponse: try response(["cgmDeviceRespVO": device, "cgmDeviceMethodVO": fields]))
+        let data = try XCTUnwrap(result.deviceRecord)
+        let record = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let preparation = try SyaiServerCalibrationProvider.provisioning(fromDeviceBody: record, mac: mac, glucoseSecretKey: gsk)
+        let takeover = try SyaiBoundSensorLookup.parse(body: record, glucoseSecretKey: gsk)
+        for info in [preparation.deviceInfo, takeover.deviceInfo] {
+            let restored = try XCTUnwrap(DeviceInfo(rawValue: info.rawValue))
+            XCTAssertEqual(restored.coefficients.count, 16)
+            XCTAssertEqual(restored.glucoseMethod, method)
+            let frame = SyaiActivationFrame.coefficientFrame(restored.coefficients)
+            XCTAssertEqual(frame.prefix(2), Data([0x09, 16]))
+            let glucose = try SyaiGlucoseDecoder().glucose(from: .init(v0: 450, v1: 20, v2: 10000), calibration: restored.calibration)
+            XCTAssertEqual(glucose.rawGlucoseMgDL, 108) // (450 / 100 + 1.5) mmol/L
+        }
+    }
+
+    func testSixteenCoefficientsRequireUsableSensorMethod() throws {
+        var body = try deviceBody()
+        body["coefficient"] = try encrypt(batchCSV + ",100,1.5", time: coeffUpdateTime)
+        body["methodUpdateTime"] = coeffUpdateTime
+        for method in [nil, "", "C16", "R0", "C14 ad", "C14 C15", "V0 unsupported"] as [String?] {
+            body["method"] = try method.map { try encrypt($0, time: coeffUpdateTime) }
+            XCTAssertThrowsError(try SyaiServerCalibrationProvider.provisioning(fromDeviceBody: body, mac: mac, glucoseSecretKey: gsk))
+        }
     }
 
     /// No default fallback: a record missing anything the decode depends on is refused.

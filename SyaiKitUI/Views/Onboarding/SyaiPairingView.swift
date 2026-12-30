@@ -75,6 +75,19 @@ struct SyaiPairingView: View {
                     }
                 }
 
+                if viewModel.phase == .confirming || viewModel.phase == .picking {
+                    Button {
+                        viewModel.extendSensor.toggle()
+                    } label: {
+                        Label {
+                            Text("Try to extend sensor life to \(Int(SyaiPairingService.extendedWearDays)) days", comment: "Sensor life option")
+                        } icon: {
+                            Image(systemName: viewModel.extendSensor ? "checkmark.square.fill" : "square")
+                        }
+                    }
+                    .accessibilityAddTraits(viewModel.extendSensor ? .isSelected : [])
+                }
+
                 if viewModel.phase == .picking {
                     Section {
                         if viewModel.candidates.isEmpty {
@@ -242,6 +255,15 @@ struct SyaiPairingView: View {
                     showingScanner = false
                 })
             }
+        }
+        .alert(
+            String(localized: "Sensor Already Active", comment: "extended wear unavailable title"),
+            isPresented: $viewModel.showAlreadyActiveNotice
+        ) {
+            Button("OK", action: viewModel.acknowledgeAlreadyActive)
+        } message: {
+            Text("Pairing succeeded. This sensor was already active, so its wear time could not be extended.",
+                 comment: "extended wear unavailable message")
         }
         .alert(
             String(localized: "Camera Access Is Off", comment: "camera denied alert title"),

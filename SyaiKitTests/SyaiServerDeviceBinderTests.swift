@@ -13,8 +13,28 @@ import XCTest
 /// Covers the account-backed device binder through a stubbed `URLProtocol`:
 /// no request ever leaves the machine.
 final class SyaiServerDeviceBinderTests: XCTestCase {
-    /// A logged-out (template) backend has no refresh token, so bind must throw
-    /// `notConfigured` without touching the network.
+    func testBindTypesUseMillisecondsAndKeepTheirOwnFields() {
+        let activeTime = SyaiServerDeviceBinder.activeTimeMillis(Date(timeIntervalSince1970: 1_796_515_200.125))
+        let standard = SyaiBindType.standard(stateInfo: "AB").body(
+            mac: "665544332211", deviceVersion: "V1.7", activeTime: activeTime
+        )
+        let preparation = SyaiBindType.preparation(userId: "test").body(
+            mac: "665544332211", deviceVersion: "V1.7", activeTime: activeTime
+        )
+        for body in [standard, preparation] {
+            XCTAssertEqual(body["mac"] as? String, "665544332211")
+            XCTAssertEqual(body["deviceType"] as? String, "cgm")
+            XCTAssertEqual(body["deviceVersion"] as? String, "V1.7")
+            XCTAssertEqual(body["activeTime"] as? Int, 1_796_515_200_125)
+        }
+        XCTAssertEqual(standard["newBindType"] as? Int, 1)
+        XCTAssertEqual(standard["deviceInfo"] as? String, "AB")
+        XCTAssertNil(standard["userId"])
+        XCTAssertEqual(preparation["newBindType"] as? Int, 2)
+        XCTAssertEqual(preparation["userId"] as? String, "test")
+        XCTAssertNil(preparation["deviceInfo"])
+    }
+
     func testBindThrowsWhenNotConfigured() async {
         let binder = SyaiServerDeviceBinder(backend: .syaiTemplate)
         do {

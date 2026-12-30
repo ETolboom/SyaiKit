@@ -6,6 +6,7 @@
 //  Licensed under the MIT License. See LICENSE in the project root.
 //
 
+import CryptoKit
 import Foundation
 
 /// The server side of activating a factory sensor, the one genuine online
@@ -46,12 +47,13 @@ public struct SyaiServerCalibrationProvider: CalibrationProvider {
         case noSecretKey
         case business(code: String)
         case decode(String)
+        case invalidMethod(String)
         public var description: String {
             switch self {
             case .notConfigured: return String(localized: "Syai backend credentials not configured (log in first).")
             case .noSecretKey: return String(localized: "Missing glucoseSecretKey (needed to decipher coefficients). Log in again.")
             case let .business(c): return Self.describeBusiness(code: c)
-            case let .decode(m): return String(localized: "Couldn't decode the server's sensor record: \(m).")
+            case let .decode(m), let .invalidMethod(m): return String(localized: "Couldn't decode the server's sensor record: \(m).")
             }
         }
 
@@ -117,8 +119,15 @@ public struct SyaiServerCalibrationProvider: CalibrationProvider {
         return SyaiSensorValidation(
             mac: respMac,
             deviceVersion: body["deviceVersion"] as? String ?? "",
-            coefficients: coefficients
+            coefficients: coefficients,
+            preheatDuration: preheatDuration(from: body)
         )
+    }
+
+    private static func preheatDuration(from body: [String: Any]) -> TimeInterval? {
+        guard let ms = (body["preheatPeriodTime"] as? NSNumber)?.doubleValue,
+              ms.isFinite, ms >= 0 else { return nil }
+        return ms / 1000
     }
 
     /// Parse a `cgmAuth/verify` response: `{mac, auth, shaInfo, c, d, cf, kb}`,
@@ -153,9 +162,9 @@ public struct SyaiServerCalibrationProvider: CalibrationProvider {
     /// Parse a bound sensor's device record (the bind response's
     /// `cgmDeviceRespVO`) into its own coefficients and key group. Every field
     /// the decode depends on is required: no default fallback (dosing gate).
-    static func provisioning(fromDeviceBody body: [String: Any], mac: String, glucoseSecretKey: String?) throws
-        -> SyaiProvisioning
-    {
+    static func provisioning(
+        fromDeviceBody body: [String: Any], mac: String, glucoseSecretKey: String?, fallbackB: Double = 0
+    ) throws -> SyaiProvisioning {
         guard let gsk = glucoseSecretKey, !gsk.isEmpty else { throw ServerError.noSecretKey }
         let respMac = (body["mac"] as? String) ?? mac
         guard respMac.uppercased() == mac.uppercased() else {
@@ -183,24 +192,32 @@ public struct SyaiServerCalibrationProvider: CalibrationProvider {
         guard let activeExpireTimeMs = (body["activeExpireTime"] as? NSNumber)?.doubleValue else {
             throw ServerError.decode("no 'activeExpireTime'")
         }
-        guard let preheatPeriodTimeMs = (body["preheatPeriodTime"] as? NSNumber)?.doubleValue else {
+        guard let preheat = preheatDuration(from: body) else {
             throw ServerError.decode("no 'preheatPeriodTime'")
         }
 
+        func factoryValue(_ key: String, fallback: Double) -> Double {
+            let value = (body[key] as? NSNumber)?.doubleValue ?? (body[key] as? String).flatMap(Double.init)
+            guard let value, value.isFinite else { return fallback }
+            return value
+        }
+        let calibration = Calibration(
+            coefficients: coefficients,
+            k: factoryValue("calibrationValueK", fallback: 1),
+            b: factoryValue("calibrationValueB", fallback: fallbackB),
+            method: try glucoseMethod(for: coefficients, body: body, mac: respMac, secret: gsk)
+        )
         let deviceInfo = DeviceInfo(
             mac: respMac,
             serialNo: body["serialNo"] as? String ?? "",
             batchNo: body["batchNo"] as? String ?? "",
             deviceType: body["deviceType"] as? String ?? "",
             deviceVersion: body["deviceVersion"] as? String ?? "",
-            coefficients: coefficients,
-            // K/B only ever fed the old phone-built activation write; the decoder doesn't read them.
-            k: (body["calibrationValueK"] as? NSNumber)?.doubleValue ?? 1,
-            b: (body["calibrationValueB"] as? NSNumber)?.doubleValue ?? 0,
+            calibration: calibration,
             produceTime: produceTime,
-            expireTime: nil,
             activeDuration: activeExpireTimeMs / 1000,
-            preheatDuration: preheatPeriodTimeMs / 1000
+            preheatDuration: preheat,
+            graceDuration: max(0, factoryValue("gracePeriodTime", fallback: 0)) / 1000
         )
         let keyGroup = try parseKeyGroup(
             body: body, respMac: respMac, produceTimeRaw: produceTimeRaw, glucoseSecretKey: gsk
@@ -208,8 +225,40 @@ public struct SyaiServerCalibrationProvider: CalibrationProvider {
         return SyaiProvisioning(deviceInfo: deviceInfo, keyGroup: keyGroup)
     }
 
+    /// Only the 14-coefficient profile has a built-in fallback. A supplied
+    /// but unreadable method must not be mistaken for an absent one.
+    static func glucoseMethod(for coefficients: [Double], body: [String: Any], mac: String, secret: String) throws -> String? {
+        guard let field = body["method"], !(field is NSNull), (field as? String) != "" else {
+            guard coefficients.count == 14 else {
+                throw ServerError.decode("missing glucose method for the 16-coefficient calibration")
+            }
+            logger.info("Glucose method: built-in (no server method)")
+            return nil
+        }
+        guard let blob = field as? String, let cipher = Data(base64Encoded: blob),
+              let timestamp = (body["methodUpdateTime"] as? NSNumber)?.int64Value else {
+            throw ServerError.invalidMethod("invalid glucose method or missing update time")
+        }
+        let key = SyaiCoefficientDecipher.deriveKey(glucoseSecretKey: secret, coeffUpdateTime: timestamp, mac: mac)
+        guard let plain = try? AESECB().decryptECB_PKCS7(cipher, keyUTF8: key),
+              let method = String(data: plain, encoding: .utf8) else {
+            throw ServerError.invalidMethod("could not decipher the sensor's glucose method")
+        }
+        let program = SyaiRPNEvaluator.Program(method)
+        do {
+            try SyaiRPNEvaluator.validateSensorMethod(program, coefficients: coefficients)
+        } catch {
+            throw ServerError.invalidMethod("unsupported glucose method: \(error)")
+        }
+        let useBuiltIn = coefficients.count == 14 && SyaiGlucoseDecoder.matchesBuiltInMethod(program)
+        let id = (body["methodId"] as? NSNumber)?.stringValue ?? "unknown"
+        let hash = SHA256.hash(data: plain).prefix(8).map { String(format: "%02x", $0) }.joined()
+        logger.info("Glucose method: id=\(id) updated=\(timestamp) sha256=\(hash) builtIn=\(useBuiltIn)")
+        return useBuiltIn ? nil : method
+    }
+
     /// The `data` object of an `OK` response; a non-OK code surfaces as `.business`.
-    private static func okDataObject(_ data: Data) throws -> [String: Any] {
+    static func okDataObject(_ data: Data) throws -> [String: Any] {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw ServerError.decode("not a JSON object")
         }

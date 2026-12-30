@@ -127,11 +127,13 @@ public struct SyaiSensorValidation: Equatable, Sendable {
     public let mac: String
     public let deviceVersion: String
     public let coefficients: [Double]?
+    public let preheatDuration: TimeInterval?
 
-    public init(mac: String, deviceVersion: String, coefficients: [Double]? = nil) {
+    public init(mac: String, deviceVersion: String, coefficients: [Double]? = nil, preheatDuration: TimeInterval? = nil) {
         self.mac = mac
         self.deviceVersion = deviceVersion
         self.coefficients = coefficients
+        self.preheatDuration = preheatDuration
     }
 }
 

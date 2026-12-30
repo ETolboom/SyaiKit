@@ -405,6 +405,34 @@ final class SyaiSensorStoreTests: XCTestCase {
 
     /// The pending-bind marker round-trips through rawState, and state
     /// persisted without the slot decodes it as nil.
+    func testExtendedPairingResumesWithTheSameSensorAndWearTime() {
+        let pending = SyaiPendingBind(mac: "AAA", deviceVersion: "V1.7", activatedAt: Date(),
+                                      preparationPeripheral: UUID(), acceptedDuration: 29 * 86400)
+        let store = SyaiSensorStore(pendingBind: pending)
+        XCTAssertEqual(SyaiSensorStore(rawValue: store.rawValue)?.pendingBind, pending)
+    }
+
+    func testNewStartUsesFallbackOnlyWhenWarmupWouldMissTheFirstReading() {
+        let pending = SyaiPendingBind(mac: "AAA", deviceVersion: "V1.7", activatedAt: Date(), preheatDuration: 0)
+        for seconds in [0.0, 1.8, 60, 900, 2700] {
+            var device = makeDevice(mac: "AAA")
+            device.preheatDuration = seconds
+            pending.applyWarmup(to: &device, logger: SyaiLogger(category: "Test"))
+            XCTAssertEqual(device.preheatDuration, seconds < 62 ? 1800 : seconds)
+        }
+    }
+
+    func testExistingSensorAndOtherSensorsKeepTheirOwnWarmup() throws {
+        let legacy = try XCTUnwrap(SyaiPendingBind(rawValue: ["mac": "AAA", "activatedAt": Date()]))
+        let other = SyaiPendingBind(mac: "BBB", deviceVersion: "V1.7", activatedAt: Date(), preheatDuration: 1800)
+        var device = makeDevice(mac: "AAA")
+        device.preheatDuration = 0
+        for pending in [legacy, makePending("AAA"), other] {
+            pending.applyWarmup(to: &device, logger: SyaiLogger(category: "Test"))
+            XCTAssertEqual(device.preheatDuration, 0)
+        }
+    }
+
     func testPendingBindRawStateRoundTrip() throws {
         var store = SyaiSensorStore()
         XCTAssertNil(

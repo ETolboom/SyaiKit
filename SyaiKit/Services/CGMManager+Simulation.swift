@@ -60,6 +60,7 @@
         /// Runs the pairing stages without BLE and adopts a fresh sensor.
         @MainActor func simulateActivation(
             mac: String?,
+            shouldExtendSensor: Bool = false,
             onStage: @Sendable @escaping (SyaiPairingService.Stage) -> Void
         ) async throws {
             let mac = mac ?? Self.randomSimulatedMAC()
@@ -67,7 +68,11 @@
                 onStage(stage)
                 try await Task.sleep(nanoseconds: 700_000_000)
             }
-            let deviceInfo = Self.simulatedDeviceInfo(mac: mac)
+            var deviceInfo = Self.simulatedDeviceInfo(mac: mac)
+            if shouldExtendSensor {
+                deviceInfo.activeDuration = TimeInterval(SyaiPairingService.extendedWearDays * SyaiExtendedActivation.day)
+                    + deviceInfo.preheatDuration
+            }
             configureForSimulationIfNeeded()
             var newState = state
             newState.resetSensorSession()

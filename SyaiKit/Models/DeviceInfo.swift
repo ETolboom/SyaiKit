@@ -14,13 +14,16 @@ public struct DeviceInfo: Equatable, Sendable, Identifiable, RawRepresentable {
     public let batchNo: String
     public let deviceType: String
     public let deviceVersion: String
-    public let coefficients: [Double]
-    public let k: Double
-    public let b: Double
+    public private(set) var coefficients: [Double]
+    public private(set) var k: Double
+    public private(set) var b: Double
     public let produceTime: Date
     public let expireTime: Date?
-    public let activeDuration: TimeInterval
-    public let preheatDuration: TimeInterval
+    public internal(set) var activeDuration: TimeInterval
+    public internal(set) var preheatDuration: TimeInterval
+
+    let graceDuration: TimeInterval
+    private(set) var glucoseMethod: String?
 
     public var id: String { mac }
 
@@ -38,14 +41,28 @@ public struct DeviceInfo: Equatable, Sendable, Identifiable, RawRepresentable {
         activeDuration: TimeInterval,
         preheatDuration: TimeInterval
     ) {
+        self.init(
+            mac: mac, serialNo: serialNo, batchNo: batchNo, deviceType: deviceType, deviceVersion: deviceVersion,
+            calibration: Calibration(coefficients: coefficients, k: k, b: b), produceTime: produceTime,
+            expireTime: expireTime, activeDuration: activeDuration, preheatDuration: preheatDuration, graceDuration: 0
+        )
+    }
+
+    init(
+        mac: String, serialNo: String, batchNo: String, deviceType: String, deviceVersion: String,
+        calibration: Calibration, produceTime: Date, expireTime: Date? = nil,
+        activeDuration: TimeInterval, preheatDuration: TimeInterval, graceDuration: TimeInterval
+    ) {
         self.mac = mac
         self.serialNo = serialNo
         self.batchNo = batchNo
         self.deviceType = deviceType
         self.deviceVersion = deviceVersion
-        self.coefficients = coefficients
-        self.k = k
-        self.b = b
+        coefficients = calibration.coefficients
+        k = calibration.k
+        b = calibration.b
+        glucoseMethod = calibration.sensorProgram?.source
+        self.graceDuration = graceDuration
         self.produceTime = produceTime
         self.expireTime = expireTime
         self.activeDuration = activeDuration
@@ -53,7 +70,14 @@ public struct DeviceInfo: Equatable, Sendable, Identifiable, RawRepresentable {
     }
 
     public var calibration: Calibration {
-        Calibration(coefficients: coefficients, k: k, b: b)
+        Calibration(coefficients: coefficients, k: k, b: b, method: glucoseMethod)
+    }
+
+    mutating func updateCalibration(_ calibration: Calibration) {
+        coefficients = calibration.coefficients
+        k = calibration.k
+        b = calibration.b
+        glucoseMethod = calibration.sensorProgram?.source
     }
 
     public typealias RawValue = [String: Any]
@@ -74,6 +98,8 @@ public struct DeviceInfo: Equatable, Sendable, Identifiable, RawRepresentable {
         self.k = k
         self.b = b
         produceTime = rawValue["produceTime"] as? Date ?? Date(timeIntervalSince1970: 0)
+        graceDuration = rawValue["graceDurationSeconds"] as? Double ?? 0
+        glucoseMethod = rawValue["glucoseMethod"] as? String
         expireTime = rawValue["expireTime"] as? Date
         self.activeDuration = activeDuration
         self.preheatDuration = preheatDuration
@@ -91,6 +117,8 @@ public struct DeviceInfo: Equatable, Sendable, Identifiable, RawRepresentable {
             "b": b,
             "produceTime": produceTime
         ]
+        if graceDuration > 0 { raw["graceDurationSeconds"] = graceDuration }
+        raw["glucoseMethod"] = glucoseMethod
         raw["expireTime"] = expireTime
         raw["activeDurationSeconds"] = activeDuration
         raw["preheatDurationSeconds"] = preheatDuration

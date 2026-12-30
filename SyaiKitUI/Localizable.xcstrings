@@ -1821,6 +1821,23 @@
         }
       }
     },
+    "Pairing succeeded. This sensor was already active, so its wear time could not be extended." : {
+      "comment" : "extended wear unavailable message",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pairing succeeded. This sensor was already active, so its wear time could not be extended."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Párovanie bolo úspešné. Senzor už bol aktívny, preto sa jeho životnosť nedala predĺžiť."
+          }
+        }
+      }
+    },
     "Pairing with sensor" : {
       "comment" : "pairing title",
       "localizations" : {
@@ -2497,6 +2514,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vyberte senzor"
+          }
+        }
+      }
+    },
+    "Sensor Already Active" : {
+      "comment" : "extended wear unavailable title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensor Already Active"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senzor je už aktívny"
           }
         }
       }
@@ -3279,6 +3313,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Skúsiť znova"
+          }
+        }
+      }
+    },
+    "Try to extend sensor life to %lld days" : {
+      "comment" : "Sensor life option",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try to extend sensor life to %lld days"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skúsiť predĺžiť životnosť senzora na %lld dní"
           }
         }
       }
